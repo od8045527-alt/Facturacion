@@ -781,8 +781,62 @@ window.deleteEvent = (docId, eventCode) => {
 };
 
 // =========================================================
-// 9. MACHOTE DE CORREO ELECTRÓNICO & PLANNING COORDINADORES
+// 9. MACHOTE DE CORREO ELECTRÓNICO, BORRADOR SIN GUARDAR & PLANNING
 // =========================================================
+window.openDraftEventEmailModal = () => {
+    const brand = document.getElementById('supBrand')?.value || 'Sin marca';
+    const store = document.getElementById('supStore')?.value.trim() || 'Por definir';
+    const startDateStr = document.getElementById('supDateStart')?.value || '';
+    const endDateStr = document.getElementById('supDateEnd')?.value || startDateStr;
+    const dates = startDateStr
+        ? (startDateStr === endDateStr ? startDateStr : `${startDateStr} al ${endDateStr}`)
+        : 'Por definir';
+
+    const calc = typeof window.recalculateSupBudget === 'function'
+        ? window.recalculateSupBudget()
+        : {
+            base: Number(document.getElementById('supBasePrice')?.value) || 0,
+            includeTip: false,
+            tipPct: 10,
+            tipAmount: 0,
+            includeIva: true,
+            ivaAmount: 0,
+            totalAmount: Number(document.getElementById('supBasePrice')?.value) || 0
+        };
+
+    const contractorName = document.getElementById('supContractorName')?.value.trim() || 'Por asignar';
+    const contractorPhone = document.getElementById('supContractorPhone')?.value.trim() || 'N/A';
+    const planDetails = document.getElementById('supPlanDetails')?.value.trim() || 'Sin detalles capturados aún.';
+
+    document.getElementById('emailModalTitle').textContent = 'Planning / Borrador de Correo';
+    document.getElementById('emailModalSubtitle').textContent = `${brand} • ${store} (Sin guardar en sistema)`;
+    document.getElementById('emailSubjectInput').value = `Planning / Revisión Evento ${brand} - ${store} (${dates})`;
+    document.getElementById('emailBodyTextarea').value =
+`Estimado equipo / Coordinación ${brand},
+
+Comparto el detalle de planeación para revisión y confirmación:
+
+• Marca: ${brand}
+• Tienda / Cadena: ${store}
+• Fechas: ${dates}
+• Counter Manager: ${contractorName} (${contractorPhone})
+
+DESGLOSE DE IMPORTES:
+• Importe Base: $${calc.base.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN
+• Propina ${calc.includeTip ? `(${calc.tipPct}%)` : '(No incluida)'}: $${calc.tipAmount.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN
+• IVA ${calc.includeIva ? '(16%)' : '(No incluido)'}: $${calc.ivaAmount.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN
+• TOTAL ESTIMADO: $${calc.totalAmount.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN
+
+Detalles de Planeación / Conceptos:
+${planDetails}
+
+Quedo atento a sus comentarios.
+Saludos cordiales,
+${currentUser.display}`;
+
+    document.getElementById('emailTemplateModal').classList.remove('hidden');
+};
+
 window.openSingleEventEmailModal = (docId) => {
     const ev = eventsList.find(item => item.docId === docId);
     if (!ev) return;
