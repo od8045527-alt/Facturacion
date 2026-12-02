@@ -45,6 +45,11 @@ const googleProvider = new GoogleAuthProvider();
 
 const ADMIN_GENERAL_CODE = 'ELC-ADMIN';
 
+// Límite seguro total por documento en Firestore (~920 KB para dejar margen a campos del evento)
+const MAX_DOC_SAFE_BYTES = 920 * 1024;
+// Límite individual para archivos no-imagen (PDF/XML)
+const MAX_NON_IMAGE_BYTES = 350 * 1024;
+
 // =========================================================
 // 0. SERVICE WORKER & NOTIFICACIONES NATIVAS (WINDOWS / MÓVIL)
 // =========================================================
@@ -941,7 +946,7 @@ ${ev.planDetails}
 };
 
 // =========================================================
-// 11. CARGA, VISOR EN PANTALLA Y DESCARGA DE TICKETS / FACTURAS
+// 11. CARGA (CON COMPRESIÓN PARA 10+ TICKETS), VISOR Y DESCARGA
 // =========================================================
 function getEventTickets(ev) {
     if (Array.isArray(ev.tickets)) return ev.tickets;
@@ -953,6 +958,61 @@ function getEventInvoices(ev) {
     if (Array.isArray(ev.invoices)) return ev.invoices;
     if (ev.invoiceRef) return [{ id: 'legacy-i', ref: ev.invoiceRef, fileName: ev.invoiceFileName, fileData: ev.invoiceFileData }];
     return [];
+}
+
+function estimateBase64Bytes(dataUrl) {
+    if (!dataUrl || typeof dataUrl !== 'string') return 0;
+    const base64Part = dataUrl.includes(',') ? dataUrl.split(',')[1] : dataUrl;
+    return Math.ceil((base64Part.length * 3) / 4);
+}
+
+function estimateEventPayloadBytes(ev, extraTickets = [], extraInvoices = []) {
+    const allTickets = [...getEventTickets(ev), ...extraTickets];
+    const allInvoices = [...getEventInvoices(ev), ...extraInvoices];
+
+    let bytes = 3500; // metadatos base del evento
+    for (const t of allTickets) {
+        bytes += estimateBase64Bytes(t.fileData) + 250;
+    }
+    for (const inv of allInvoices) {
+        bytes += estimateBase64Bytes(inv.fileData) + 250;
+    }
+    return bytes;
+}
+
+function compressImageFile(file, maxDimension = 1100, quality = 0.68) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (event) => {
+            const img = new Image();
+            img.onload = () => {
+                let { width, height } = img;
+                if (width > maxDimension || height > maxDimension) {
+                    if (width > height) {
+                        height = Math.round((height * maxDimension) / width);
+                        width = maxDimension;
+                    } else {
+                        width = Math.round((width * maxDimension) / height);
+                        height = maxDimension;
+                    }
+                }
+
+                const canvas = document.createElement('canvas');
+                canvas.width = width;
+                canvas.height = height;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0, width, height);
+
+                const compressedDataUrl = canvas.toDataURL('image/jpeg', quality);
+                const cleanName = file.name.replace(/\.[^/.]+$/, '') + '.jpg';
+                resolve({ fileName: cleanName, fileData: compressedDataUrl });
+            };
+            img.onerror = reject;
+            img.src = event.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+    });
 }
 
 window.openUploadModal = (docId, type) => {
@@ -970,7 +1030,7 @@ window.openUploadModal = (docId, type) => {
         type === 'TICKET' ? 'Subir Tickets de Compra' : 'Subir Facturas Generadas';
     document.getElementById('uploadModalSubtitle').textContent =
         type === 'TICKET'
-            ? 'Puedes adjuntar uno o varios tickets a la vez'
+            ? 'Las fotos se comprimen automáticamente para cargar 10+ tickets sin saturar la BD'
             : 'Puedes adjuntar una o varias facturas (PDF, XML o Imagen)';
     document.getElementById('uploadRefInput').placeholder =
         type === 'TICKET' ? 'Ej. Tickets Sam\'s / Costco / Materiales' : 'Ej. Factura F-2026-014';
@@ -1016,28 +1076,57 @@ document.getElementById('uploadForm').addEventListener('submit', async (e) => {
     if (files.length === 0) return;
 
     for (const f of files) {
-        if (f.size > 700 * 1024) {
-            window.showToast('Archivo muy pesado', `"${f.name}" supera los 700 KB. Comprímelo antes de subir.`, 'error');
+        const isImage = f.type.startsWith('image/');
+        if (!isImage && f.size > MAX_NON_IMAGE_BYTES) {
+            window.showToast('Archivo muy pesado', `"${f.name}" supera los 350 KB permitidos para PDF/XML.`, 'error');
+            return;
+        }
+        if (isImage && f.size > 15 * 1024 * 1024) {
+            window.showToast('Imagen muy pesada', `"${f.name}" excede 15 MB.`, 'error');
             return;
         }
     }
 
     btn.disabled = true;
-    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Subiendo...</span>';
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Optimizando y subiendo...</span>';
 
     try {
         const newItems = [];
         for (let i = 0; i < files.length; i++) {
             const file = files[i];
-            const base64Data = await readFileAsBase64(file);
+            let finalName = file.name;
+            let finalData = '';
+
+            if (file.type.startsWith('image/')) {
+                const compressed = await compressImageFile(file, 1050, 0.65);
+                finalName = compressed.fileName;
+                finalData = compressed.fileData;
+            } else {
+                finalData = await readFileAsBase64(file);
+            }
+
             newItems.push({
                 id: Date.now() + '-' + i,
                 ref: files.length > 1 ? `${refText} (${i + 1})` : refText,
-                fileName: file.name,
-                fileData: base64Data,
+                fileName: finalName,
+                fileData: finalData,
                 uploadedBy: currentUser.display,
                 uploadedAt: new Date().toISOString()
             });
+        }
+
+        const projectedBytes = uploadTarget.type === 'TICKET'
+            ? estimateEventPayloadBytes(ev, newItems, [])
+            : estimateEventPayloadBytes(ev, [], newItems);
+
+        if (projectedBytes > MAX_DOC_SAFE_BYTES) {
+            const usedKb = Math.round(projectedBytes / 1024);
+            window.showToast(
+                'Capacidad del evento llena',
+                `Este evento alcanzaría ~${usedKb} KB (límite Firestore: 1,024 KB). Elimina algún archivo anterior o sube menos archivos en este lote.`,
+                'error'
+            );
+            return;
         }
 
         const eventRef = doc(db, "eventos_elc", uploadTarget.docId);
@@ -1049,7 +1138,7 @@ document.getElementById('uploadForm').addEventListener('submit', async (e) => {
                 `${currentUser.display} cargó ${newItems.length} ticket(s) para ${ev.brand} - ${ev.store}.`,
                 'TICKET'
             );
-            window.showToast('Tickets Guardados', `Se agregaron ${newItems.length} ticket(s) correctamente.`, 'success');
+            window.showToast('Tickets Guardados', `Se agregaron ${newItems.length} ticket(s) optimizados.`, 'success');
         } else {
             const currentInvoices = getEventInvoices(ev);
             await updateDoc(eventRef, { invoices: [...currentInvoices, ...newItems] });
@@ -1064,7 +1153,7 @@ document.getElementById('uploadForm').addEventListener('submit', async (e) => {
         window.closeUploadModal();
     } catch (err) {
         console.error(err);
-        window.showToast('Error al subir', 'No se pudieron guardar los archivos (posible límite de tamaño en BD).', 'error');
+        window.showToast('Error al subir', 'No se pudieron guardar los archivos en Firestore (revisa tamaño total del documento).', 'error');
     } finally {
         btn.disabled = false;
         btn.innerHTML = '<i class="fa-solid fa-upload"></i><span>Agregar Archivos</span>';
