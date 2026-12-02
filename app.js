@@ -202,6 +202,7 @@ let currentUser = {
     display: '',
     role: 'SUPERVISOR'
 };
+let pendingRegistrationRole = null;
 let eventsList = [];
 let notificationsList = [];
 let unsubscribeEvents = null;
@@ -296,13 +297,14 @@ document.getElementById('registerForm').addEventListener('submit', async (e) => 
     alertBox.classList.add('hidden');
 
     if (selectedRole === 'ADMIN_GENERAL' && adminCode !== ADMIN_GENERAL_CODE) {
-        alertBox.textContent = 'Código de Administrador General incorrecto (usa ELC-ADMIN).';
+        alertBox.textContent = 'Clave de autorización incorrecta. Solicítala a Administración.';
         alertBox.classList.remove('hidden');
         return;
     }
 
     btn.disabled = true;
     btn.textContent = 'Registrando...';
+    pendingRegistrationRole = selectedRole;
 
     try {
         const userCredential = await createUserWithEmailAndPassword(auth, email, pass);
@@ -313,7 +315,17 @@ document.getElementById('registerForm').addEventListener('submit', async (e) => 
             rol: selectedRole,
             creadoEn: new Date().toISOString()
         });
+
+        currentUser = {
+            uid: userCredential.user.uid,
+            email: email,
+            display: name,
+            role: selectedRole
+        };
+        document.getElementById('activeUserLabel').textContent = currentUser.display;
+        loadRoleView(selectedRole);
     } catch (error) {
+        pendingRegistrationRole = null;
         alertBox.textContent = traducirErrorFirebase(error.code);
         alertBox.classList.remove('hidden');
     } finally {
@@ -324,18 +336,20 @@ document.getElementById('registerForm').addEventListener('submit', async (e) => 
 
 onAuthStateChanged(auth, async (user) => {
     if (user) {
-        let userRole = 'SUPERVISOR';
+        let userRole = pendingRegistrationRole || 'SUPERVISOR';
         let userName = user.displayName || user.email;
         try {
             const userDoc = await getDoc(doc(db, "usuarios", user.uid));
             if (userDoc.exists()) {
-                userRole = userDoc.data().rol || 'SUPERVISOR';
+                userRole = userDoc.data().rol || userRole;
                 if (userRole === 'CONTRATADO') userRole = 'COUNTER';
                 userName = userDoc.data().nombre || userName;
             }
         } catch (err) {
             console.warn("Error leyendo perfil:", err);
         }
+
+        pendingRegistrationRole = null;
 
         currentUser = {
             uid: user.uid,
