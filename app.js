@@ -22,8 +22,7 @@ import {
     onSnapshot, 
     query, 
     orderBy,
-    limit,
-    where
+    limit
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -1418,79 +1417,112 @@ function renderSupervisorView() {
         const tickets = getEventTickets(ev);
         const invoices = getEventInvoices(ev);
 
+        const renderCompactDocColumn = (items, type, accent) => {
+            const styles = accent === 'amber'
+                ? {
+                    label: 'text-amber-800',
+                    icon: 'fa-receipt',
+                    title: 'Tickets',
+                    box: 'bg-amber-50/75 border-amber-200/80',
+                    chip: 'bg-white border-amber-200/70 text-amber-950',
+                    dl: 'bg-amber-500 hover:bg-amber-600 text-white'
+                }
+                : {
+                    label: 'text-blue-800',
+                    icon: 'fa-file-invoice-dollar',
+                    title: 'Facturas',
+                    box: 'bg-blue-50/75 border-blue-200/80',
+                    chip: 'bg-white border-blue-200/70 text-blue-950',
+                    dl: 'bg-blue-600 hover:bg-blue-700 text-white'
+                };
+
+            return `
+                <div class="min-w-0">
+                    <span class="text-[10px] font-bold uppercase tracking-wide ${styles.label} block mb-1">
+                        <i class="fa-solid ${styles.icon} mr-1"></i>${styles.title} (${items.length})
+                    </span>
+                    ${items.length > 0
+                        ? `<div class="rounded-2xl border ${styles.box} p-1.5 max-h-36 overflow-y-auto space-y-1">
+                            ${items.map(item => `
+                                <div class="flex items-center justify-between gap-1.5 ${styles.chip} border px-2 py-1 rounded-xl text-[10px]">
+                                    <span class="font-medium truncate" title="${item.fileName || item.ref}">${item.ref}</span>
+                                    <div class="flex items-center gap-1 shrink-0">
+                                        <button
+                                            type="button"
+                                            onclick="previewArrayFile('${ev.docId}', '${type}', '${item.id}')"
+                                            title="Ver archivo"
+                                            class="w-5 h-5 rounded-md bg-slate-800 hover:bg-slate-700 text-white inline-flex items-center justify-center transition"
+                                        >
+                                            <i class="fa-solid fa-eye text-[9px]"></i>
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onclick="downloadArrayFile('${ev.docId}', '${type}', '${item.id}')"
+                                            title="Descargar archivo"
+                                            class="w-5 h-5 rounded-md ${styles.dl} inline-flex items-center justify-center transition"
+                                        >
+                                            <i class="fa-solid fa-download text-[9px]"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>`
+                        : `<div class="rounded-2xl border border-dashed border-slate-200 bg-slate-50/60 px-2.5 py-3 text-center text-[10px] text-slate-400 italic">Sin registros</div>`}
+                </div>
+            `;
+        };
+
         return `
-            <tr class="hover:bg-slate-50 transition align-top">
-                <td class="py-3.5 px-3">
-                    <span class="font-bold text-slate-900 block">${ev.id}</span>
+            <tr class="hover:bg-slate-50/80 transition align-top">
+                <td class="py-4 px-3 whitespace-nowrap">
+                    <span class="font-bold text-slate-900 block text-xs">${ev.id}</span>
                     <span class="text-[11px] font-semibold text-blue-600">${ev.brand}</span>
                 </td>
-                <td class="py-3.5 px-3">
-                    <span class="font-semibold text-slate-800 block">${ev.store}</span>
+                <td class="py-4 px-3">
+                    <span class="font-semibold text-slate-800 block text-xs">${ev.store}</span>
                     <span class="text-[11px] text-slate-400">${ev.dates}</span>
                 </td>
-                <td class="py-3.5 px-3">
-                    <span class="font-medium text-slate-700 block">${ev.contractorName}</span>
-                    <span class="text-[10px] text-slate-400">WA1: ${ev.contractorPhone} ${ev.contractorPhone2 ? '• WA2: ' + ev.contractorPhone2 : ''}</span>
+                <td class="py-4 px-3">
+                    <span class="font-medium text-slate-700 block text-xs">${ev.contractorName}</span>
+                    <span class="text-[10px] text-slate-400">WA1: ${ev.contractorPhone}${ev.contractorPhone2 ? ' • WA2: ' + ev.contractorPhone2 : ''}</span>
                 </td>
-                <td class="py-3.5 px-3">
-                    <span class="font-bold text-slate-900 block">$${Number(ev.price).toLocaleString('es-MX', { minimumFractionDigits: 2 })}</span>
+                <td class="py-4 px-3 whitespace-nowrap">
+                    <span class="font-bold text-slate-900 block text-xs">$${Number(ev.price).toLocaleString('es-MX', { minimumFractionDigits: 2 })}</span>
                     <span class="text-[10px] text-slate-400">
                         ${ev.includeTip ? `+Propina ${ev.tipPercent || 10}% ` : ''}
                         ${ev.includeIva ? '+IVA 16%' : ''}
                     </span>
                 </td>
-                <td class="py-3.5 px-3 min-w-[210px] space-y-1.5">
-                    <div>
-                        <span class="text-[10px] font-bold text-amber-800 block mb-1"><i class="fa-solid fa-receipt mr-1"></i>Tickets (${tickets.length})</span>
-                        ${tickets.length > 0
-                            ? tickets.map(t => `
-                                <div class="flex items-center justify-between bg-amber-50/80 border border-amber-200/70 px-2 py-1 rounded-lg text-[10px] mb-1">
-                                    <span class="font-semibold text-amber-950 truncate max-w-[110px]" title="${t.fileName}">${t.ref}</span>
-                                    <div class="flex items-center gap-1 shrink-0">
-                                        <button type="button" onclick="previewArrayFile('${ev.docId}', 'TICKET', '${t.id}')" title="Ver Ticket" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-white"><i class="fa-solid fa-eye"></i></button>
-                                        <button type="button" onclick="downloadArrayFile('${ev.docId}', 'TICKET', '${t.id}')" title="Descargar Ticket" class="px-1.5 py-0.5 rounded bg-amber-600 hover:bg-amber-700 text-white"><i class="fa-solid fa-download"></i></button>
-                                    </div>
-                                </div>
-                            `).join('')
-                            : `<span class="text-[10px] text-slate-400 italic block">Sin tickets</span>`}
-                    </div>
-                    <div class="pt-1 border-t border-slate-100">
-                        <span class="text-[10px] font-bold text-blue-800 block mb-1"><i class="fa-solid fa-file-invoice-dollar mr-1"></i>Facturas (${invoices.length})</span>
-                        ${invoices.length > 0
-                            ? invoices.map(inv => `
-                                <div class="flex items-center justify-between bg-blue-50/80 border border-blue-200/70 px-2 py-1 rounded-lg text-[10px] mb-1">
-                                    <span class="font-semibold text-blue-950 truncate max-w-[110px]" title="${inv.fileName}">${inv.ref}</span>
-                                    <div class="flex items-center gap-1 shrink-0">
-                                        <button type="button" onclick="previewArrayFile('${ev.docId}', 'FACTURA', '${inv.id}')" title="Ver Factura" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-white"><i class="fa-solid fa-eye"></i></button>
-                                        <button type="button" onclick="downloadArrayFile('${ev.docId}', 'FACTURA', '${inv.id}')" title="Descargar Factura" class="px-1.5 py-0.5 rounded bg-blue-600 hover:bg-blue-700 text-white"><i class="fa-solid fa-download"></i></button>
-                                    </div>
-                                </div>
-                            `).join('')
-                            : `<span class="text-[10px] text-slate-400 italic block">Sin facturas</span>`}
+                <td class="py-4 px-3 min-w-[360px] max-w-[440px]">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        ${renderCompactDocColumn(tickets, 'TICKET', 'amber')}
+                        ${renderCompactDocColumn(invoices, 'FACTURA', 'blue')}
                     </div>
                 </td>
-                <td class="py-3.5 px-3 space-y-1">
+                <td class="py-4 px-3 whitespace-nowrap space-y-1.5">
                     <div>
                         ${ev.supervisorConfirmed
-                            ? `<span class="inline-flex items-center gap-1 text-[10px] font-bold bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full"><i class="fa-solid fa-check"></i>Sup. OK</span>`
-                            : `<button type="button" onclick="toggleSupervisorValidation('${ev.docId}', true)" class="text-[10px] font-bold bg-blue-600 hover:bg-blue-700 text-white px-2.5 py-0.5 rounded-full transition">Validar Sup.</button>`}
+                            ? `<span class="inline-flex items-center gap-1 text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/70 px-2.5 py-0.5 rounded-full"><i class="fa-solid fa-check"></i>Sup. OK</span>`
+                            : `<button type="button" onclick="toggleSupervisorValidation('${ev.docId}', true)" class="text-[10px] font-bold bg-blue-600 hover:bg-blue-700 text-white px-2.5 py-1 rounded-full transition">Validar Sup.</button>`}
                     </div>
                     <div>
                         ${ev.adminConfirmed
-                            ? `<span class="inline-flex items-center gap-1 text-[10px] font-bold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full"><i class="fa-solid fa-crown"></i>Admin OK</span>`
+                            ? `<span class="inline-flex items-center gap-1 text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200/70 px-2.5 py-0.5 rounded-full"><i class="fa-solid fa-crown"></i>Admin OK</span>`
                             : `<span class="text-[10px] text-slate-400">Admin pendiente</span>`}
                     </div>
                 </td>
-                <td class="py-3.5 px-3 text-right whitespace-nowrap space-x-1">
-                    <button type="button" onclick="openSingleEventEmailModal('${ev.docId}')" title="Machote Correo" class="w-8 h-8 rounded-xl bg-indigo-50 hover:bg-indigo-600 text-indigo-600 hover:text-white inline-flex items-center justify-center transition">
-                        <i class="fa-solid fa-envelope text-xs"></i>
-                    </button>
-                    ${lockInfo.locked
-                        ? `<button type="button" onclick="toggleTicketLockOverride('${ev.docId}', true)" title="Desbloquear candado de tickets" class="w-8 h-8 rounded-xl bg-amber-50 hover:bg-amber-500 text-amber-600 hover:text-white inline-flex items-center justify-center transition"><i class="fa-solid fa-lock-open text-xs"></i></button>`
-                        : ''}
-                    <button type="button" onclick="deleteEvent('${ev.docId}', '${ev.id}')" title="Eliminar" class="w-8 h-8 rounded-xl bg-red-50 hover:bg-red-500 text-red-500 hover:text-white inline-flex items-center justify-center transition">
-                        <i class="fa-solid fa-trash-can text-xs"></i>
-                    </button>
+                <td class="py-4 px-3 text-right whitespace-nowrap">
+                    <div class="inline-flex items-center gap-1.5">
+                        <button type="button" onclick="openSingleEventEmailModal('${ev.docId}')" title="Machote Correo" class="w-8 h-8 rounded-xl bg-indigo-50 hover:bg-indigo-600 text-indigo-600 hover:text-white inline-flex items-center justify-center transition">
+                            <i class="fa-solid fa-envelope text-xs"></i>
+                        </button>
+                        ${lockInfo.locked
+                            ? `<button type="button" onclick="toggleTicketLockOverride('${ev.docId}', true)" title="Desbloquear candado de tickets" class="w-8 h-8 rounded-xl bg-amber-50 hover:bg-amber-500 text-amber-600 hover:text-white inline-flex items-center justify-center transition"><i class="fa-solid fa-lock-open text-xs"></i></button>`
+                            : ''}
+                        <button type="button" onclick="deleteEvent('${ev.docId}', '${ev.id}')" title="Eliminar" class="w-8 h-8 rounded-xl bg-red-50 hover:bg-red-500 text-red-500 hover:text-white inline-flex items-center justify-center transition">
+                            <i class="fa-solid fa-trash-can text-xs"></i>
+                        </button>
+                    </div>
                 </td>
             </tr>
         `;
