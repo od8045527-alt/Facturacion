@@ -158,11 +158,11 @@
     </div>
 
     <!-- =====================================================================
-         SECCIÓN 2: CONTENEDOR PRINCIPAL DEL SISTEMA (4 PANTALLAS POR PERFIL)
+         SECCIÓN 2: CONTENEDOR PRINCIPAL DEL SISTEMA (VISTA SEGÚN PERFIL ASIGNADO)
     ====================================================================== -->
     <div id="appShell" class="hidden min-h-screen bg-slate-100 pb-24 fade-in-screen">
         
-        <!-- HEADER COMÚN -->
+        <!-- HEADER COMÚN (SIN CAMBIO DE PERFIL) -->
         <header class="bg-gradient-to-r from-slate-900 via-blue-950 to-blue-900 text-white rounded-b-[36px] shadow-xl pb-20 pt-5 px-4 sm:px-8 relative z-10">
             <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
                 <div class="flex items-center gap-3.5">
@@ -187,17 +187,6 @@
                         <span id="btnDesktopPushLabel">Activar Alertas PC</span>
                     </button>
 
-                    <!-- Selector de Pantalla (4 Perfiles) -->
-                    <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl px-3.5 py-2 flex items-center gap-2">
-                        <i class="fa-solid fa-repeat text-blue-300 text-xs"></i>
-                        <select id="screenSwitcher" onchange="switchProfileScreen(this.value)" class="bg-transparent text-xs font-semibold text-white focus:outline-none cursor-pointer">
-                            <option value="SUPERVISOR" class="text-slate-900">Pantalla: Supervisor</option>
-                            <option value="EJECUTIVO" class="text-slate-900">Pantalla: Ejecutivo</option>
-                            <option value="COUNTER" class="text-slate-900">Pantalla: Counter Manager</option>
-                            <option value="ADMIN_GENERAL" class="text-slate-900">Pantalla: Administrador General</option>
-                        </select>
-                    </div>
-
                     <!-- BOTÓN CAMPANA DE NOTIFICACIONES -->
                     <button type="button" onclick="openNotifModal()" id="notifBellBtn" title="Notificaciones del Equipo" class="w-10 h-10 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/15 flex items-center justify-center transition relative">
                         <i class="fa-solid fa-bell text-xs"></i>
@@ -214,7 +203,7 @@
         <main class="max-w-7xl mx-auto px-4 sm:px-8 -mt-12 space-y-6 relative z-20">
 
             <!-- ===============================================================
-                 PANTALLA 1: SUPERVISOR (PROPINA, IVA, CALENDARIO, VALIDACIÓN Y PLANNING)
+                 PANTALLA 1: SUPERVISOR
             ================================================================ -->
             <div id="viewSupervisor" class="hidden space-y-6 fade-in-screen">
                 <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -299,7 +288,7 @@
 
                         <div>
                             <label class="text-xs font-semibold text-slate-600">Importe Base (MXN)</label>
-                            <input type="number" step="0.01" id="supBasePrice" oninput="recalculateSupBudget()" required placeholder="Ej. 10000" class="w-full mt-1 p-2.5 bg-slate-100 rounded-xl text-xs font-semibold outline-none focus:ring-2 focus:ring-blue-500">
+                            <input type="number" step="0.01" min="0" id="supBasePrice" oninput="recalculateSupBudget()" required placeholder="Ej. 10000" class="w-full mt-1 p-2.5 bg-slate-100 rounded-xl text-xs font-semibold outline-none focus:ring-2 focus:ring-blue-500">
                         </div>
                         <div>
                             <label class="text-xs font-semibold text-slate-600">Counter Manager (Nombre)</label>
@@ -346,7 +335,7 @@
                         </div>
 
                         <div class="md:col-span-3 flex justify-end">
-                            <button type="submit" class="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-md transition flex items-center gap-2">
+                            <button type="submit" id="btnSaveSupEvent" class="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-md transition flex items-center gap-2">
                                 <i class="fa-solid fa-calendar-plus"></i>
                                 <span>Guardar y Programar en Calendario</span>
                             </button>
@@ -388,7 +377,7 @@
             </div>
 
             <!-- ===============================================================
-                 PANTALLA 2: EJECUTIVO (7 PORTALES + WHATSAPP + MACHOTE CORREO + FACTURAS)
+                 PANTALLA 2: EJECUTIVO
             ================================================================ -->
             <div id="viewEjecutivo" class="hidden space-y-6 fade-in-screen">
                 <section class="bg-white rounded-[28px] shadow-lg border border-slate-100 p-6">
@@ -537,7 +526,7 @@
             </div>
 
             <!-- ===============================================================
-                 PANTALLA 3: COUNTER MANAGER (CON CANDADO DE TIEMPO PARA TICKETS)
+                 PANTALLA 3: COUNTER MANAGER
             ================================================================ -->
             <div id="viewCounter" class="hidden space-y-6 fade-in-screen">
                 <section class="bg-white rounded-[28px] shadow-lg border border-slate-100 p-6">
