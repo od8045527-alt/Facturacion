@@ -10,21 +10,36 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
+        * {
+            box-sizing: border-box;
+        }
+
         body {
             font-family: 'Inter', sans-serif;
             background: #f8fafc;
             color: #0f172a;
+            margin: 0;
         }
 
-        /* Panel deslizante Login / Registro */
+        /* Pantalla y contenedor deslizante de Login / Registro */
+        .auth-wrapper {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.25rem;
+            background: radial-gradient(circle at top left, rgba(37, 99, 235, 0.12), transparent 45%),
+                        linear-gradient(135deg, #f1f5f9 0%, #eff6ff 50%, #e2e8f0 100%);
+        }
+
         .auth-container {
             position: relative;
             width: 100%;
-            max-width: 920px;
-            min-height: 550px;
+            max-width: 960px;
+            min-height: 590px;
             background: #ffffff;
             border-radius: 28px;
-            box-shadow: 0 25px 60px -15px rgba(15, 23, 42, 0.16);
+            box-shadow: 0 25px 65px -15px rgba(15, 23, 42, 0.18);
             overflow: hidden;
         }
 
@@ -34,10 +49,19 @@
             height: 100%;
             width: 50%;
             transition: all 0.65s cubic-bezier(0.68, -0.25, 0.265, 1.25);
+            overflow-y: auto;
         }
 
-        .login-panel { left: 0; z-index: 2; }
-        .register-panel { left: 0; opacity: 0; z-index: 1; }
+        .login-panel {
+            left: 0;
+            z-index: 2;
+        }
+
+        .register-panel {
+            left: 0;
+            opacity: 0;
+            z-index: 1;
+        }
 
         .auth-container.active .login-panel {
             transform: translateX(100%);
@@ -71,7 +95,7 @@
             left: -100%;
             width: 200%;
             height: 100%;
-            background: linear-gradient(135deg, #0b132b 0%, #1c2541 52%, #1d4ed8 100%);
+            background: linear-gradient(135deg, #090d16 0%, #172554 52%, #1d4ed8 100%);
             color: #ffffff;
             transform: translateX(0);
             transition: transform 0.65s cubic-bezier(0.68, -0.25, 0.265, 1.25);
@@ -86,23 +110,36 @@
                 min-height: auto;
                 border-radius: 22px;
             }
-            .form-panel, .overlay-container {
-                position: static;
+
+            .form-panel,
+            .overlay-container {
+                position: static !important;
                 width: 100% !important;
                 height: auto !important;
                 transform: none !important;
                 opacity: 1 !important;
+                overflow: visible;
             }
+
             .overlay-bg {
-                position: static;
-                left: 0;
-                width: 100%;
-                height: auto;
+                position: static !important;
+                left: 0 !important;
+                width: 100% !important;
+                height: auto !important;
                 transform: none !important;
             }
-            .auth-container:not(.active) .register-panel { display: none; }
-            .auth-container.active .login-panel { display: none; }
-            .auth-container.active .register-panel { display: block; }
+
+            .auth-container:not(.active) .register-panel {
+                display: none;
+            }
+
+            .auth-container.active .login-panel {
+                display: none;
+            }
+
+            .auth-container.active .register-panel {
+                display: block;
+            }
         }
 
         /* Notificaciones Toast */
@@ -114,7 +151,7 @@
             display: flex;
             flex-direction: column;
             gap: 0.65rem;
-            max-width: 380px;
+            max-width: 390px;
         }
 
         .toast-item {
@@ -122,7 +159,7 @@
             border: 1px solid #e2e8f0;
             border-radius: 16px;
             padding: 0.85rem 1rem;
-            box-shadow: 0 12px 30px -8px rgba(15, 23, 42, 0.18);
+            box-shadow: 0 14px 32px -8px rgba(15, 23, 42, 0.2);
             display: flex;
             align-items: flex-start;
             gap: 0.75rem;
@@ -130,11 +167,17 @@
         }
 
         @keyframes slideInRight {
-            from { opacity: 0; transform: translateX(24px); }
-            to { opacity: 1; transform: translateX(0); }
+            from {
+                opacity: 0;
+                transform: translateX(24px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
         }
 
-        /* Burbujas Asistente IA */
+        /* Asistente IA */
         .bot-msg-user {
             background: #2563eb;
             color: #ffffff;
@@ -161,21 +204,23 @@
 </head>
 <body class="min-h-screen">
 
-    <!-- CONTENEDOR DE NOTIFICACIONES TOAST -->
+    <!-- CONTENEDOR DE TOASTS -->
     <div id="toastContainer"></div>
 
     <!-- ========================================================= -->
-    <!-- PANTALLA 1: LOGIN Y REGISTRO CON PANEL DESLIZANTE          -->
+    <!-- PANTALLA 1: LOGIN Y REGISTRO                              -->
     <!-- ========================================================= -->
-    <div id="authScreen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-100 via-blue-50/40 to-slate-200">
+    <div id="authScreen" class="auth-wrapper">
         <div id="authContainer" class="auth-container">
 
             <!-- PANEL INICIAR SESIÓN -->
-            <div class="form-panel login-panel p-7 md:p-9 flex flex-col justify-center bg-white">
+            <div class="form-panel login-panel p-7 sm:p-9 flex flex-col justify-center bg-white">
                 <div class="mb-4">
-                    <span class="text-[10px] font-bold uppercase tracking-widest text-blue-600 bg-blue-50 px-2.5 py-1 rounded-full">Estée Lauder Companies</span>
-                    <h2 class="text-2xl font-extrabold text-slate-900 mt-2">Iniciar Sesión</h2>
-                    <p class="text-xs text-slate-500 mt-0.5">Ingresa con Google o con tu correo registrado.</p>
+                    <span class="text-[10px] font-bold uppercase tracking-widest text-blue-600 bg-blue-50 px-2.5 py-1 rounded-full">
+                        Estée Lauder Companies
+                    </span>
+                    <h1 class="text-2xl font-extrabold text-slate-900 mt-2">Iniciar Sesión</h1>
+                    <p class="text-xs text-slate-500 mt-0.5">Accede con tu cuenta de Google o con correo y contraseña.</p>
                 </div>
 
                 <div id="loginAlert" class="hidden"></div>
@@ -200,7 +245,9 @@
                     <div>
                         <div class="flex items-center justify-between mb-1">
                             <label class="block text-[11px] font-semibold text-slate-700">Contraseña</label>
-                            <button id="forgotPassBtn" type="button" class="text-[11px] font-semibold text-blue-600 hover:underline">¿Olvidaste tu contraseña?</button>
+                            <button id="forgotPassBtn" type="button" class="text-[11px] font-semibold text-blue-600 hover:underline">
+                                ¿Olvidaste tu contraseña?
+                            </button>
                         </div>
                         <div class="relative">
                             <input id="loginPass" type="password" required placeholder="••••••••" class="w-full px-3.5 py-2.5 pr-10 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500">
@@ -222,9 +269,11 @@
             </div>
 
             <!-- PANEL REGISTRO -->
-            <div class="form-panel register-panel p-7 md:p-9 flex flex-col justify-center bg-white">
+            <div class="form-panel register-panel p-7 sm:p-9 flex flex-col justify-center bg-white">
                 <div class="mb-3">
-                    <span class="text-[10px] font-bold uppercase tracking-widest text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-full">Nueva Cuenta</span>
+                    <span class="text-[10px] font-bold uppercase tracking-widest text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-full">
+                        Registro de Usuario
+                    </span>
                     <h2 class="text-xl font-extrabold text-slate-900 mt-1.5">Crear Cuenta</h2>
                 </div>
 
@@ -285,10 +334,10 @@
                     </div>
                     <h3 class="text-xl font-extrabold tracking-tight">Portal Operativo ELC</h3>
                     <p class="text-xs text-blue-100/90 mt-2 max-w-xs leading-relaxed">
-                        Planeación de eventos, cálculo de propina e IVA, tickets con control de fechas, facturación en portales y doble validación.
+                        Planeación de eventos, cálculo de propina e IVA, carga de tickets con control de fechas, facturación en portales y doble validación.
                     </p>
 
-                    <div class="mt-6 flex flex-col gap-2.5 w-full max-w-[210px]">
+                    <div class="mt-6 flex flex-col gap-2.5 w-full max-w-[220px]">
                         <button id="registerToggleBtn" type="button" class="py-2.5 px-4 rounded-xl bg-white text-slate-900 hover:bg-blue-50 font-bold text-xs shadow transition">
                             Crear Cuenta Nueva
                         </button>
@@ -378,7 +427,7 @@
                                 <i class="fa-solid fa-calendar-plus text-blue-600"></i>
                                 <span>Programar Nuevo Evento &amp; Planeación</span>
                             </h2>
-                            <p class="text-xs text-slate-500 mt-0.5">Calcula propina e IVA, arma el planning para correo y guarda el evento en el sistema.</p>
+                            <p class="text-xs text-slate-500 mt-0.5">Calcula propina e IVA, envía/revisa el planning por correo sin crear el evento o guárdalo en el sistema.</p>
                         </div>
                         <div class="flex flex-wrap items-center gap-2">
                             <button type="button" onclick="openCoordinatorsPlanningModal()" class="px-4 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition flex items-center gap-2">
@@ -559,7 +608,6 @@
                         </div>
                     </div>
 
-                    <!-- ACCESOS RÁPIDOS A PORTALES DE FACTURACIÓN -->
                     <div class="mb-5 p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
                         <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 block mb-2.5">Portales de Facturación</span>
                         <div class="flex flex-wrap gap-2">
