@@ -53,7 +53,12 @@ let swRegistration = null;
 
 if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('./sw.js')
-        .then(reg => { swRegistration = reg; })
+        .then(reg => {
+            swRegistration = reg;
+            if (reg.waiting) {
+                reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+            }
+        })
         .catch(err => console.warn('SW no registrado:', err));
 }
 
@@ -563,6 +568,8 @@ document.getElementById('supervisorEventForm').addEventListener('submit', async 
     try {
         const calc = window.recalculateSupBudget();
         const formattedDates = startDateStr === endDateStr ? startDateStr : `${startDateStr} al ${endDateStr}`;
+        const scheduleText = document.getElementById('supSchedule')?.value.trim() || '';
+        const coordinatorEmail = document.getElementById('supCoordinatorEmail')?.value.trim() || '';
 
         const newEv = {
             id: 'ELC-' + Math.floor(100 + Math.random() * 900),
@@ -571,6 +578,8 @@ document.getElementById('supervisorEventForm').addEventListener('submit', async 
             startDateISO: startDateStr,
             endDateISO: endDateStr,
             dates: formattedDates,
+            schedule: scheduleText,
+            coordinatorEmail,
             basePrice: calc.base,
             includeTip: calc.includeTip,
             tipPercent: calc.tipPct,
@@ -597,7 +606,7 @@ document.getElementById('supervisorEventForm').addEventListener('submit', async 
         await addDoc(collection(db, "eventos_elc"), newEv);
         await pushSystemNotification(
             `Nueva Planeación ${newEv.id}`,
-            `${newEv.brand} en ${newEv.store} (${newEv.dates}) • Total: $${newEv.price.toLocaleString('es-MX')} MXN.`,
+            `${newEv.brand} en ${newEv.store} (${newEv.dates}${scheduleText ? ' • ' + scheduleText : ''}) • Total: $${newEv.price.toLocaleString('es-MX')} MXN.`,
             'PLAN'
         );
 
@@ -621,7 +630,7 @@ function openCalendarPrompt(ev) {
     const endClean = endDateObj.toISOString().slice(0, 10).replace(/-/g, '');
 
     const title = `Evento ${ev.brand} - ${ev.store} (${ev.id})`;
-    const details = `Counter Manager: ${ev.contractorName} (${ev.contractorPhone})\nPresupuesto Total: $${Number(ev.price).toLocaleString('es-MX')} MXN\nPlaneación: ${ev.planDetails}`;
+    const details = `${ev.schedule ? 'Horario: ' + ev.schedule + '\n' : ''}Counter Manager: ${ev.contractorName} (${ev.contractorPhone})\nPresupuesto Total: $${Number(ev.price).toLocaleString('es-MX')} MXN\nPlaneación: ${ev.planDetails}`;
 
     const gcalUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}&dates=${startClean}/${endClean}&details=${encodeURIComponent(details)}&location=${encodeURIComponent(ev.store)}`;
     document.getElementById('btnGoogleCalendarLink').href = gcalUrl;
@@ -791,6 +800,8 @@ window.openDraftEventEmailModal = () => {
     const dates = startDateStr
         ? (startDateStr === endDateStr ? startDateStr : `${startDateStr} al ${endDateStr}`)
         : 'Por definir';
+    const scheduleText = document.getElementById('supSchedule')?.value.trim() || 'Por definir';
+    const coordinatorEmail = document.getElementById('supCoordinatorEmail')?.value.trim() || '';
 
     const calc = typeof window.recalculateSupBudget === 'function'
         ? window.recalculateSupBudget()
@@ -808,6 +819,11 @@ window.openDraftEventEmailModal = () => {
     const contractorPhone = document.getElementById('supContractorPhone')?.value.trim() || 'N/A';
     const planDetails = document.getElementById('supPlanDetails')?.value.trim() || 'Sin detalles capturados aún.';
 
+    const recipientInput = document.getElementById('emailRecipientInput');
+    if (recipientInput && coordinatorEmail) {
+        recipientInput.value = coordinatorEmail;
+    }
+
     document.getElementById('emailModalTitle').textContent = 'Planning / Borrador de Correo';
     document.getElementById('emailModalSubtitle').textContent = `${brand} • ${store} (Sin guardar en sistema)`;
     document.getElementById('emailSubjectInput').value = `Planning / Revisión Evento ${brand} - ${store} (${dates})`;
@@ -819,6 +835,7 @@ Comparto el detalle de planeación para revisión y confirmación:
 • Marca: ${brand}
 • Tienda / Cadena: ${store}
 • Fechas: ${dates}
+• Horario / Turno: ${scheduleText}
 • Counter Manager: ${contractorName} (${contractorPhone})
 
 DESGLOSE DE IMPORTES:
@@ -846,6 +863,11 @@ window.openSingleEventEmailModal = (docId) => {
     const iva = Number(ev.ivaAmount || 0);
     const total = Number(ev.price || 0);
 
+    const recipientInput = document.getElementById('emailRecipientInput');
+    if (recipientInput && ev.coordinatorEmail) {
+        recipientInput.value = ev.coordinatorEmail;
+    }
+
     document.getElementById('emailModalTitle').textContent = `Machote de Correo • ${ev.id}`;
     document.getElementById('emailModalSubtitle').textContent = `${ev.brand} • ${ev.store}`;
     document.getElementById('emailSubjectInput').value = `Autorización / Facturación Evento ${ev.brand} - ${ev.store} (${ev.id})`;
@@ -857,7 +879,7 @@ Por medio del presente comparto el detalle administrativo del evento realizado p
 • Folio: ${ev.id}
 • Marca: ${ev.brand}
 • Tienda / Cadena: ${ev.store}
-• Fechas: ${ev.dates}
+• Fechas: ${ev.dates}${ev.schedule ? `\n• Horario / Turno: ${ev.schedule}` : ''}
 • Counter Manager asignado: ${ev.contractorName} (${ev.contractorPhone})
 
 DESGLOSE DE IMPORTES:
@@ -889,7 +911,7 @@ window.openCoordinatorsPlanningModal = () => {
     }
 
     const lines = eventsList.map((ev, idx) =>
-        `${idx + 1}. [${ev.id}] ${ev.brand} | ${ev.store} | Fechas: ${ev.dates} | Counter Mgr: ${ev.contractorName} | Total: $${Number(ev.price).toLocaleString('es-MX', { minimumFractionDigits: 2 })} (Propina: $${Number(ev.tipAmount || 0).toFixed(2)}, IVA: $${Number(ev.ivaAmount || 0).toFixed(2)}) | Vo.Bo. Sup: ${ev.supervisorConfirmed ? 'OK' : 'Pendiente'} | Vo.Bo. Admin: ${ev.adminConfirmed ? 'OK' : 'Pendiente'}`
+        `${idx + 1}. [${ev.id}] ${ev.brand} | ${ev.store} | Fechas: ${ev.dates}${ev.schedule ? ` (${ev.schedule})` : ''} | Counter Mgr: ${ev.contractorName} | Total: $${Number(ev.price).toLocaleString('es-MX', { minimumFractionDigits: 2 })} (Propina: $${Number(ev.tipAmount || 0).toFixed(2)}, IVA: $${Number(ev.ivaAmount || 0).toFixed(2)}) | Vo.Bo. Sup: ${ev.supervisorConfirmed ? 'OK' : 'Pendiente'} | Vo.Bo. Admin: ${ev.adminConfirmed ? 'OK' : 'Pendiente'}`
     ).join('\n');
 
     const totalGlobal = eventsList.reduce((acc, e) => acc + (Number(e.price) || 0), 0);
@@ -986,7 +1008,7 @@ window.executeWhatsAppSend = async (docId, rawPhone) => {
 📌 *Folio:* ${ev.id}
 🏷️ *Marca:* ${ev.brand}
 🏬 *Tienda:* ${ev.store}
-📅 *Fechas:* ${ev.dates}
+📅 *Fechas:* ${ev.dates}${ev.schedule ? `\n⏰ *Horario:* ${ev.schedule}` : ''}
 💰 *Total Autorizado:* $${Number(ev.price).toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN ${ev.includeTip ? '(Incluye propina)' : ''} ${ev.includeIva ? '(Incluye IVA)' : ''}
 
 📋 *Planeación:*
@@ -1302,12 +1324,13 @@ window.exportExcelGeneral = () => {
         window.showToast('Tabla vacía', 'No hay eventos registrados para exportar.', 'warning');
         return;
     }
-    const headers = ['Folio', 'Marca', 'Tienda', 'Fechas', 'Base_MXN', 'Propina_MXN', 'IVA_MXN', 'Total_MXN', 'Counter_Manager', 'Tickets', 'Facturas', 'Val_Supervisor', 'Val_Admin_General'];
+    const headers = ['Folio', 'Marca', 'Tienda', 'Fechas', 'Horario', 'Base_MXN', 'Propina_MXN', 'IVA_MXN', 'Total_MXN', 'Counter_Manager', 'Tickets', 'Facturas', 'Val_Supervisor', 'Val_Admin_General'];
     const rows = eventsList.map(ev => [
         ev.id,
         ev.brand,
         `"${(ev.store || '').replace(/"/g, '""')}"`,
         `"${(ev.dates || '').replace(/"/g, '""')}"`,
+        `"${(ev.schedule || '').replace(/"/g, '""')}"`,
         Number(ev.basePrice || ev.price || 0).toFixed(2),
         Number(ev.tipAmount || 0).toFixed(2),
         Number(ev.ivaAmount || 0).toFixed(2),
@@ -1534,7 +1557,7 @@ function renderSupervisorView() {
                 </td>
                 <td class="py-4 px-3">
                     <span class="font-semibold text-slate-800 block text-xs">${ev.store}</span>
-                    <span class="text-[11px] text-slate-400">${ev.dates}</span>
+                    <span class="text-[11px] text-slate-400">${ev.dates}${ev.schedule ? ' • ' + ev.schedule : ''}</span>
                 </td>
                 <td class="py-4 px-3">
                     <span class="font-medium text-slate-700 block text-xs">${ev.contractorName}</span>
@@ -1603,7 +1626,7 @@ function renderEjecutivoView() {
                     <div>
                         <span class="text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800">${ev.id} • ${ev.brand}</span>
                         <h4 class="text-base font-bold text-slate-900 mt-1">${ev.store}</h4>
-                        <p class="text-xs text-slate-500"><i class="fa-regular fa-calendar mr-1"></i>${ev.dates} • Total: <strong class="text-slate-900">$${Number(ev.price).toLocaleString('es-MX', { minimumFractionDigits: 2 })}</strong></p>
+                        <p class="text-xs text-slate-500"><i class="fa-regular fa-calendar mr-1"></i>${ev.dates}${ev.schedule ? ' • ' + ev.schedule : ''} • Total: <strong class="text-slate-900">$${Number(ev.price).toLocaleString('es-MX', { minimumFractionDigits: 2 })}</strong></p>
                         <p class="text-[10px] text-slate-400 mt-0.5">
                             ${ev.includeTip ? `Propina (${ev.tipPercent || 10}%): $${Number(ev.tipAmount || 0).toFixed(2)} • ` : ''}
                             ${ev.includeIva ? `IVA (16%): $${Number(ev.ivaAmount || 0).toFixed(2)}` : 'Sin IVA'}
@@ -1706,7 +1729,7 @@ function renderCounterView() {
                     <div>
                         <span class="text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800">${ev.brand} • ${ev.id}</span>
                         <h4 class="text-base font-bold text-slate-900 mt-1">${ev.store}</h4>
-                        <p class="text-xs text-slate-500"><i class="fa-regular fa-calendar mr-1"></i>${ev.dates}</p>
+                        <p class="text-xs text-slate-500"><i class="fa-regular fa-calendar mr-1"></i>${ev.dates}${ev.schedule ? ' • ' + ev.schedule : ''}</p>
                     </div>
                     <div class="text-right">
                         <span class="text-[10px] text-slate-400 block">Counter Manager</span>
@@ -1788,7 +1811,7 @@ function renderAdminGeneralView() {
                             <span class="text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800">${ev.brand}</span>
                         </div>
                         <h4 class="text-base font-bold text-slate-900 mt-1">${ev.store}</h4>
-                        <p class="text-xs text-slate-500">${ev.dates} • Counter Mgr: <b>${ev.contractorName}</b></p>
+                        <p class="text-xs text-slate-500">${ev.dates}${ev.schedule ? ' • ' + ev.schedule : ''} • Counter Mgr: <b>${ev.contractorName}</b></p>
                     </div>
                     <div class="text-right">
                         <span class="text-sm font-extrabold text-slate-900 block">$${Number(ev.price).toLocaleString('es-MX', { minimumFractionDigits: 2 })}</span>
