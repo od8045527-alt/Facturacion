@@ -1316,15 +1316,17 @@ function renderSupervisorView() {
 
     const tbody = document.getElementById('supEventsTable');
     if (list.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400">No hay eventos programados aún.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400">No hay eventos programados aún.</td></tr>`;
         return;
     }
 
     tbody.innerHTML = list.map(ev => {
         const lockInfo = getTicketLockStatus(ev);
+        const tickets = getEventTickets(ev);
+        const invoices = getEventInvoices(ev);
 
         return `
-            <tr class="hover:bg-slate-50 transition">
+            <tr class="hover:bg-slate-50 transition align-top">
                 <td class="py-3.5 px-3">
                     <span class="font-bold text-slate-900 block">${ev.id}</span>
                     <span class="text-[11px] font-semibold text-blue-600">${ev.brand}</span>
@@ -1343,6 +1345,36 @@ function renderSupervisorView() {
                         ${ev.includeTip ? `+Propina ${ev.tipPercent || 10}% ` : ''}
                         ${ev.includeIva ? '+IVA 16%' : ''}
                     </span>
+                </td>
+                <td class="py-3.5 px-3 min-w-[210px] space-y-1.5">
+                    <div>
+                        <span class="text-[10px] font-bold text-amber-800 block mb-1"><i class="fa-solid fa-receipt mr-1"></i>Tickets (${tickets.length})</span>
+                        ${tickets.length > 0
+                            ? tickets.map(t => `
+                                <div class="flex items-center justify-between bg-amber-50/80 border border-amber-200/70 px-2 py-1 rounded-lg text-[10px] mb-1">
+                                    <span class="font-semibold text-amber-950 truncate max-w-[110px]" title="${t.fileName}">${t.ref}</span>
+                                    <div class="flex items-center gap-1 shrink-0">
+                                        <button type="button" onclick="previewArrayFile('${ev.docId}', 'TICKET', '${t.id}')" title="Ver Ticket" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-white"><i class="fa-solid fa-eye"></i></button>
+                                        <button type="button" onclick="downloadArrayFile('${ev.docId}', 'TICKET', '${t.id}')" title="Descargar Ticket" class="px-1.5 py-0.5 rounded bg-amber-600 hover:bg-amber-700 text-white"><i class="fa-solid fa-download"></i></button>
+                                    </div>
+                                </div>
+                            `).join('')
+                            : `<span class="text-[10px] text-slate-400 italic block">Sin tickets</span>`}
+                    </div>
+                    <div class="pt-1 border-t border-slate-100">
+                        <span class="text-[10px] font-bold text-blue-800 block mb-1"><i class="fa-solid fa-file-invoice-dollar mr-1"></i>Facturas (${invoices.length})</span>
+                        ${invoices.length > 0
+                            ? invoices.map(inv => `
+                                <div class="flex items-center justify-between bg-blue-50/80 border border-blue-200/70 px-2 py-1 rounded-lg text-[10px] mb-1">
+                                    <span class="font-semibold text-blue-950 truncate max-w-[110px]" title="${inv.fileName}">${inv.ref}</span>
+                                    <div class="flex items-center gap-1 shrink-0">
+                                        <button type="button" onclick="previewArrayFile('${ev.docId}', 'FACTURA', '${inv.id}')" title="Ver Factura" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-white"><i class="fa-solid fa-eye"></i></button>
+                                        <button type="button" onclick="downloadArrayFile('${ev.docId}', 'FACTURA', '${inv.id}')" title="Descargar Factura" class="px-1.5 py-0.5 rounded bg-blue-600 hover:bg-blue-700 text-white"><i class="fa-solid fa-download"></i></button>
+                                    </div>
+                                </div>
+                            `).join('')
+                            : `<span class="text-[10px] text-slate-400 italic block">Sin facturas</span>`}
+                    </div>
                 </td>
                 <td class="py-3.5 px-3 space-y-1">
                     <div>
