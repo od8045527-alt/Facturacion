@@ -1015,6 +1015,7 @@ window.executeWhatsAppSend = async (docId, rawPhone) => {
 ${ev.planDetails}
 
 ⚠️ *Importante:* Recuerda subir tus *tickets* en el portal *el mismo día del evento o máximo 1 día después* para poder facturar.`;
+
     try {
         await updateDoc(doc(db, "eventos_elc", docId), { whatsappSent: true });
     } catch (err) {
