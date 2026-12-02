@@ -139,13 +139,16 @@ window.showToast = (title, message, type = 'info') => {
             <i class="fa-solid ${st.icon}"></i>
         </div>
         <div class="flex-1 min-w-0">
-            <h4 class="text-xs font-bold text-slate-900">${title}</h4>
-            <p class="text-[11px] text-slate-500 leading-snug mt-0.5">${message}</p>
+            <h4 class="text-xs font-bold text-slate-900"></h4>
+            <p class="text-[11px] text-slate-500 leading-snug mt-0.5"></p>
         </div>
         <button type="button" onclick="this.parentElement.remove()" class="text-slate-400 hover:text-slate-600 text-xs">
             <i class="fa-solid fa-xmark"></i>
         </button>
     `;
+    toast.querySelector('h4').textContent = title;
+    toast.querySelector('p').textContent = message;
+
     container.appendChild(toast);
     setTimeout(() => {
         if (toast.parentElement) toast.remove();
@@ -346,7 +349,7 @@ onAuthStateChanged(auth, async (user) => {
         document.getElementById('activeUserLabel').textContent = currentUser.display;
 
         updateDesktopPushButtonState();
-        window.switchProfileScreen(currentUser.role);
+        loadRoleView(currentUser.role);
         listenFirestoreEvents();
         listenNotifications();
     } else {
@@ -368,15 +371,19 @@ let isInitialNotifLoad = true;
 const shownToastIds = new Set();
 
 async function pushSystemNotification(title, message, category = 'INFO') {
-    await addDoc(collection(db, "notificaciones_elc"), {
-        title,
-        message,
-        category,
-        author: currentUser.display,
-        authorEmail: currentUser.email,
-        read: false,
-        creadoEn: new Date().toISOString()
-    });
+    try {
+        await addDoc(collection(db, "notificaciones_elc"), {
+            title,
+            message,
+            category,
+            author: currentUser.display,
+            authorEmail: currentUser.email,
+            read: false,
+            creadoEn: new Date().toISOString()
+        });
+    } catch (err) {
+        console.warn("No se pudo enviar notificación:", err);
+    }
 }
 
 function listenNotifications() {
@@ -460,21 +467,29 @@ function renderNotifications() {
 
 window.openNotifModal = () => document.getElementById('notifModal').classList.remove('hidden');
 window.closeNotifModal = () => document.getElementById('notifModal').classList.add('hidden');
-window.markSingleNotifRead = async (notifId) => await updateDoc(doc(db, "notificaciones_elc", notifId), { read: true });
+window.markSingleNotifRead = async (notifId) => {
+    try {
+        await updateDoc(doc(db, "notificaciones_elc", notifId), { read: true });
+    } catch (err) {
+        console.warn(err);
+    }
+};
 window.markAllNotificationsRead = async () => {
     const unread = notificationsList.filter(n => !n.read);
-    for (const item of unread) {
-        await updateDoc(doc(db, "notificaciones_elc", item.id), { read: true });
+    try {
+        for (const item of unread) {
+            await updateDoc(doc(db, "notificaciones_elc", item.id), { read: true });
+        }
+        window.showToast('Notificaciones al día', 'Todas las notificaciones se marcaron como leídas.', 'success');
+    } catch (err) {
+        window.showToast('Error', 'No se pudieron actualizar las notificaciones.', 'error');
     }
-    window.showToast('Notificaciones al día', 'Todas las notificaciones se marcaron como leídas.', 'success');
 };
 
 // =========================================================
-// 5. CAMBIO ENTRE LAS 4 PANTALLAS DE PERFIL
+// 5. CARGA DE PANTALLA SEGÚN PERFIL ASIGNADO EN CUENTA
 // =========================================================
-window.switchProfileScreen = (role) => {
-    document.getElementById('screenSwitcher').value = role;
-
+function loadRoleView(role) {
     const badge = document.getElementById('headerRoleBadge');
     const labels = {
         'SUPERVISOR': 'Supervisor',
@@ -490,7 +505,7 @@ window.switchProfileScreen = (role) => {
     document.getElementById('viewAdminGeneral').classList.toggle('hidden', role !== 'ADMIN_GENERAL');
 
     window.renderAllViews();
-};
+}
 
 // =========================================================
 // 6. CÁLCULO DE PROPINA + IVA, PROGRAMACIÓN Y CALENDARIO DIRECTO
@@ -515,53 +530,69 @@ window.recalculateSupBudget = () => {
 
 document.getElementById('supervisorEventForm').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const calc = window.recalculateSupBudget();
     const startDateStr = document.getElementById('supDateStart').value;
     const endDateStr = document.getElementById('supDateEnd').value || startDateStr;
-    const formattedDates = startDateStr === endDateStr ? startDateStr : `${startDateStr} al ${endDateStr}`;
 
-    const newEv = {
-        id: 'ELC-' + Math.floor(100 + Math.random() * 900),
-        brand: document.getElementById('supBrand').value,
-        store: document.getElementById('supStore').value.trim(),
-        startDateISO: startDateStr,
-        endDateISO: endDateStr,
-        dates: formattedDates,
-        basePrice: calc.base,
-        includeTip: calc.includeTip,
-        tipPercent: calc.tipPct,
-        tipAmount: calc.tipAmount,
-        includeIva: calc.includeIva,
-        ivaAmount: calc.ivaAmount,
-        price: calc.totalAmount,
-        contractorName: document.getElementById('supContractorName').value.trim(),
-        contractorPhone: document.getElementById('supContractorPhone').value.replace(/\D/g, ''),
-        contractorPhone2: document.getElementById('supContractorPhone2').value.replace(/\D/g, ''),
-        planDetails: document.getElementById('supPlanDetails').value.trim(),
-        supervisorName: currentUser.display,
-        supervisorConfirmed: false,
-        supervisorConfirmedBy: '',
-        adminConfirmed: false,
-        adminConfirmedBy: '',
-        ticketLockOverride: false,
-        whatsappSent: false,
-        tickets: [],
-        invoices: [],
-        creadoEn: new Date().toISOString()
-    };
+    if (endDateStr < startDateStr) {
+        window.showToast('Fechas inválidas', 'La fecha de fin no puede ser anterior a la fecha de inicio.', 'warning');
+        return;
+    }
 
-    await addDoc(collection(db, "eventos_elc"), newEv);
-    await pushSystemNotification(
-        `Nueva Planeación ${newEv.id}`,
-        `${newEv.brand} en ${newEv.store} (${newEv.dates}) • Total: $${newEv.price.toLocaleString('es-MX')} MXN.`,
-        'PLAN'
-    );
+    const submitBtn = document.getElementById('btnSaveSupEvent');
+    submitBtn.disabled = true;
 
-    e.target.reset();
-    document.getElementById('supIncludeIva').checked = true;
-    window.recalculateSupBudget();
+    try {
+        const calc = window.recalculateSupBudget();
+        const formattedDates = startDateStr === endDateStr ? startDateStr : `${startDateStr} al ${endDateStr}`;
 
-    openCalendarPrompt(newEv);
+        const newEv = {
+            id: 'ELC-' + Math.floor(100 + Math.random() * 900),
+            brand: document.getElementById('supBrand').value,
+            store: document.getElementById('supStore').value.trim(),
+            startDateISO: startDateStr,
+            endDateISO: endDateStr,
+            dates: formattedDates,
+            basePrice: calc.base,
+            includeTip: calc.includeTip,
+            tipPercent: calc.tipPct,
+            tipAmount: calc.tipAmount,
+            includeIva: calc.includeIva,
+            ivaAmount: calc.ivaAmount,
+            price: calc.totalAmount,
+            contractorName: document.getElementById('supContractorName').value.trim(),
+            contractorPhone: document.getElementById('supContractorPhone').value.replace(/\D/g, ''),
+            contractorPhone2: document.getElementById('supContractorPhone2').value.replace(/\D/g, ''),
+            planDetails: document.getElementById('supPlanDetails').value.trim(),
+            supervisorName: currentUser.display,
+            supervisorConfirmed: false,
+            supervisorConfirmedBy: '',
+            adminConfirmed: false,
+            adminConfirmedBy: '',
+            ticketLockOverride: false,
+            whatsappSent: false,
+            tickets: [],
+            invoices: [],
+            creadoEn: new Date().toISOString()
+        };
+
+        await addDoc(collection(db, "eventos_elc"), newEv);
+        await pushSystemNotification(
+            `Nueva Planeación ${newEv.id}`,
+            `${newEv.brand} en ${newEv.store} (${newEv.dates}) • Total: $${newEv.price.toLocaleString('es-MX')} MXN.`,
+            'PLAN'
+        );
+
+        e.target.reset();
+        document.getElementById('supIncludeIva').checked = true;
+        window.recalculateSupBudget();
+
+        openCalendarPrompt(newEv);
+    } catch (err) {
+        console.error(err);
+        window.showToast('Error al guardar', 'No se pudo registrar el evento. Verifica tu conexión.', 'error');
+    } finally {
+        submitBtn.disabled = false;
+    }
 });
 
 function openCalendarPrompt(ev) {
@@ -644,12 +675,16 @@ function getTicketLockStatus(ev) {
 }
 
 window.toggleTicketLockOverride = async (docId, unlock) => {
-    await updateDoc(doc(db, "eventos_elc", docId), { ticketLockOverride: unlock });
-    window.showToast(
-        unlock ? 'Candado Desbloqueado' : 'Candado Activado',
-        unlock ? 'El Counter Manager ya puede subir tickets fuera de fecha.' : 'Se reactivó la restricción de mismo día / +1 día.',
-        'info'
-    );
+    try {
+        await updateDoc(doc(db, "eventos_elc", docId), { ticketLockOverride: unlock });
+        window.showToast(
+            unlock ? 'Candado Desbloqueado' : 'Candado Activado',
+            unlock ? 'El Counter Manager ya puede subir tickets fuera de fecha.' : 'Se reactivó la restricción de mismo día / +1 día.',
+            'info'
+        );
+    } catch (err) {
+        window.showToast('Error', 'No se pudo cambiar el estado del candado.', 'error');
+    }
 };
 
 // =========================================================
@@ -659,18 +694,22 @@ window.toggleSupervisorValidation = async (docId, state) => {
     const ev = eventsList.find(item => item.docId === docId);
     if (!ev) return;
 
-    await updateDoc(doc(db, "eventos_elc", docId), {
-        supervisorConfirmed: state,
-        supervisorConfirmedBy: state ? currentUser.display : ''
-    });
+    try {
+        await updateDoc(doc(db, "eventos_elc", docId), {
+            supervisorConfirmed: state,
+            supervisorConfirmedBy: state ? currentUser.display : ''
+        });
 
-    if (state) {
-        await pushSystemNotification(
-            `Validado por Supervisor (${ev.id})`,
-            `${currentUser.display} dio Vo.Bo. de Supervisor a ${ev.brand} - ${ev.store}.`,
-            'CONFIRM'
-        );
-        window.showToast('Vo.Bo. Supervisor Guardado', `Evento ${ev.id} validado por Supervisor.`, 'success');
+        if (state) {
+            await pushSystemNotification(
+                `Validado por Supervisor (${ev.id})`,
+                `${currentUser.display} dio Vo.Bo. de Supervisor a ${ev.brand} - ${ev.store}.`,
+                'CONFIRM'
+            );
+            window.showToast('Vo.Bo. Supervisor Guardado', `Evento ${ev.id} validado por Supervisor.`, 'success');
+        }
+    } catch (err) {
+        window.showToast('Error', 'No se pudo actualizar la validación.', 'error');
     }
 };
 
@@ -678,20 +717,24 @@ window.toggleAdminConfirmation = async (docId, confirmState) => {
     const ev = eventsList.find(item => item.docId === docId);
     if (!ev) return;
 
-    await updateDoc(doc(db, "eventos_elc", docId), {
-        adminConfirmed: confirmState,
-        adminConfirmedBy: confirmState ? currentUser.display : ''
-    });
+    try {
+        await updateDoc(doc(db, "eventos_elc", docId), {
+            adminConfirmed: confirmState,
+            adminConfirmedBy: confirmState ? currentUser.display : ''
+        });
 
-    if (confirmState) {
-        await pushSystemNotification(
-            `Confirmado Admin General (${ev.id})`,
-            `${currentUser.display} confirmó definitivamente ${ev.brand} - ${ev.store}.`,
-            'CONFIRM'
-        );
-        window.showToast('Confirmación Final Guardada', `Folio ${ev.id} confirmado por Administrador General.`, 'success');
-    } else {
-        window.showToast('Confirmación Revocada', `Folio ${ev.id} volvió a pendiente de revisión.`, 'warning');
+        if (confirmState) {
+            await pushSystemNotification(
+                `Confirmado Admin General (${ev.id})`,
+                `${currentUser.display} confirmó definitivamente ${ev.brand} - ${ev.store}.`,
+                'CONFIRM'
+            );
+            window.showToast('Confirmación Final Guardada', `Folio ${ev.id} confirmado por Administrador General.`, 'success');
+        } else {
+            window.showToast('Confirmación Revocada', `Folio ${ev.id} volvió a pendiente de revisión.`, 'warning');
+        }
+    } catch (err) {
+        window.showToast('Error', 'No se pudo actualizar la confirmación.', 'error');
     }
 };
 
@@ -700,8 +743,12 @@ window.deleteEvent = (docId, eventCode) => {
         `Eliminar evento ${eventCode}`,
         'Se borrará la planeación, tickets y facturas asociadas a este folio.',
         async () => {
-            await deleteDoc(doc(db, "eventos_elc", docId));
-            window.showToast('Evento Eliminado', `El folio ${eventCode} fue eliminado.`, 'warning');
+            try {
+                await deleteDoc(doc(db, "eventos_elc", docId));
+                window.showToast('Evento Eliminado', `El folio ${eventCode} fue eliminado.`, 'warning');
+            } catch (err) {
+                window.showToast('Error', 'No se pudo eliminar el evento.', 'error');
+            }
         }
     );
 };
@@ -866,7 +913,11 @@ ${ev.planDetails}
 
 ⚠️ *Importante:* Recuerda subir tus *tickets* en el portal *el mismo día del evento o máximo 1 día después* para poder facturar.`;
 
-    await updateDoc(doc(db, "eventos_elc", docId), { whatsappSent: true });
+    try {
+        await updateDoc(doc(db, "eventos_elc", docId), { whatsappSent: true });
+    } catch (err) {
+        console.warn(err);
+    }
     window.showToast('WhatsApp Listo', `Abriendo chat con ${ev.contractorName}...`, 'success');
 
     const waUrl = phoneWithCountry
@@ -999,7 +1050,7 @@ document.getElementById('uploadForm').addEventListener('submit', async (e) => {
         window.closeUploadModal();
     } catch (err) {
         console.error(err);
-        window.showToast('Error al subir', 'No se pudieron guardar los archivos.', 'error');
+        window.showToast('Error al subir', 'No se pudieron guardar los archivos (posible límite de tamaño en BD).', 'error');
     } finally {
         btn.disabled = false;
         btn.innerHTML = '<i class="fa-solid fa-upload"></i><span>Agregar Archivos</span>';
@@ -1069,15 +1120,19 @@ window.removeArrayFile = (docId, type, itemId) => {
         `Eliminar ${type === 'TICKET' ? 'Ticket' : 'Factura'}`,
         '¿Deseas quitar este archivo del expediente?',
         async () => {
-            const eventRef = doc(db, "eventos_elc", docId);
-            if (type === 'TICKET') {
-                const updated = getEventTickets(ev).filter(x => x.id !== itemId);
-                await updateDoc(eventRef, { tickets: updated, ticketRef: '' });
-            } else {
-                const updated = getEventInvoices(ev).filter(x => x.id !== itemId);
-                await updateDoc(eventRef, { invoices: updated, invoiceRef: '' });
+            try {
+                const eventRef = doc(db, "eventos_elc", docId);
+                if (type === 'TICKET') {
+                    const updated = getEventTickets(ev).filter(x => x.id !== itemId);
+                    await updateDoc(eventRef, { tickets: updated, ticketRef: '' });
+                } else {
+                    const updated = getEventInvoices(ev).filter(x => x.id !== itemId);
+                    await updateDoc(eventRef, { invoices: updated, invoiceRef: '' });
+                }
+                window.showToast('Archivo Eliminado', 'Se actualizó la lista de documentos.', 'info');
+            } catch (err) {
+                window.showToast('Error', 'No se pudo eliminar el archivo.', 'error');
             }
-            window.showToast('Archivo Eliminado', 'Se actualizó la lista de documentos.', 'info');
         }
     );
 };
@@ -1133,9 +1188,9 @@ function getLocalFallbackAnswer(questionText) {
         return `Actualmente hay <b>${eventsList.length} evento(s)</b> registrados, <b>${pendingInvoices.length}</b> por facturar y <b>${pendingConfirm.length}</b> pendientes de completar doble validación (Supervisor + Admin General).`;
     }
     if (lower.includes('portal') || lower.includes('costco') || lower.includes('walmart') || lower.includes('sam')) {
-        return 'En la pantalla de <b>Ejecutivo</b> tienes acceso directo a los 7 portales: <b>Costco, Walmart, Sam\'s Club, La Comer, Soriana, Liverpool y Palacio de Hierro</b>.';
+        return 'En el panel de <b>Ejecutivo</b> tienes acceso directo a los 7 portales: <b>Costco, Walmart, Sam\'s Club, La Comer, Soriana, Liverpool y Palacio de Hierro</b>.';
     }
-    return 'Puedo ayudarte con el estado de eventos, candado de tickets, cálculo de propina/IVA, machotes de correo o el uso de los 4 perfiles.';
+    return 'Puedo ayudarte con el estado de eventos, candado de tickets, cálculo de propina/IVA, machotes de correo o el flujo de tu perfil.';
 }
 
 async function askGeminiAssistant(userQuestion) {
@@ -1147,10 +1202,9 @@ async function askGeminiAssistant(userQuestion) {
         `- ${ev.id} | Marca: ${ev.brand} | Tienda: ${ev.store} | Fechas: ${ev.dates} | Total: $${ev.price} | Counter Mgr: ${ev.contractorName} | Tickets: ${getEventTickets(ev).length} | Facturas: ${getEventInvoices(ev).length} | Val. Sup: ${ev.supervisorConfirmed ? 'Sí' : 'No'} | Val. Admin: ${ev.adminConfirmed ? 'Sí' : 'No'}`
     ).join('\n');
 
-    const activeScreen = document.getElementById('screenSwitcher').value;
     const systemPrompt = `Eres el Asistente Operativo con IA del portal de Estée Lauder Companies (ELC).
 Perfiles: Supervisor (programa eventos con propina/IVA, calendario y da Vo.Bo.), Ejecutivo (manda WhatsApp, usa machotes de correo, factura en 7 portales y sube facturas), Counter Manager (sube tickets con candado de mismo día o +1 día) y Administrador General (audita y da confirmación final).
-Pantalla activa: ${activeScreen}.
+Perfil del usuario actual: ${currentUser.role}.
 Eventos actuales:
 ${eventsSummary || 'Sin eventos aún.'}
 Responde en español, breve y claro.`;
@@ -1177,19 +1231,27 @@ window.askBot = async (questionText) => {
     const area = document.getElementById('botMessagesArea');
     const sendBtn = document.getElementById('botSendBtn');
 
-    area.innerHTML += `<div class="bot-msg-user">${questionText}</div>`;
-    const typingId = 'typing-' + Date.now();
-    area.innerHTML += `<div id="${typingId}" class="bot-msg-ai text-slate-400 italic"><i class="fa-solid fa-sparkles fa-spin mr-1.5 text-blue-600"></i>Analizando...</div>`;
+    const userMsgDiv = document.createElement('div');
+    userMsgDiv.className = 'bot-msg-user';
+    userMsgDiv.textContent = questionText;
+    area.appendChild(userMsgDiv);
+
+    const typingEl = document.createElement('div');
+    typingEl.className = 'bot-msg-ai text-slate-400 italic';
+    typingEl.innerHTML = '<i class="fa-solid fa-sparkles fa-spin mr-1.5 text-blue-600"></i>Analizando...';
+    area.appendChild(typingEl);
     area.scrollTop = area.scrollHeight;
 
     if (sendBtn) sendBtn.disabled = true;
     const reply = await askGeminiAssistant(questionText);
     if (sendBtn) sendBtn.disabled = false;
 
-    const typingEl = document.getElementById(typingId);
-    if (typingEl) typingEl.remove();
+    typingEl.remove();
 
-    area.innerHTML += `<div class="bot-msg-ai">${reply}</div>`;
+    const aiMsgDiv = document.createElement('div');
+    aiMsgDiv.className = 'bot-msg-ai';
+    aiMsgDiv.innerHTML = reply;
+    area.appendChild(aiMsgDiv);
     area.scrollTop = area.scrollHeight;
 };
 
