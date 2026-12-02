@@ -22,7 +22,8 @@ import {
     onSnapshot, 
     query, 
     orderBy,
-    limit
+    limit,
+    where
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -44,11 +45,7 @@ const db = getFirestore(app);
 const googleProvider = new GoogleAuthProvider();
 
 const ADMIN_GENERAL_CODE = 'ELC-ADMIN';
-
-// Límite seguro total por documento en Firestore (~920 KB para dejar margen a campos del evento)
-const MAX_DOC_SAFE_BYTES = 920 * 1024;
-// Límite individual para archivos no-imagen (PDF/XML)
-const MAX_NON_IMAGE_BYTES = 350 * 1024;
+const MAX_STORED_FILE_BYTES = 750 * 1024; // Límite seguro por documento individual en soportes_elc
 
 // =========================================================
 // 0. SERVICE WORKER & NOTIFICACIONES NATIVAS (WINDOWS / MÓVIL)
@@ -209,8 +206,10 @@ let currentUser = {
 };
 let pendingRegistrationRole = null;
 let eventsList = [];
+let supportsList = [];
 let notificationsList = [];
 let unsubscribeEvents = null;
+let unsubscribeSupports = null;
 let unsubscribeNotifs = null;
 let uploadTarget = { docId: null, type: 'TICKET' };
 
@@ -370,6 +369,7 @@ onAuthStateChanged(auth, async (user) => {
         updateDesktopPushButtonState();
         loadRoleView(currentUser.role);
         listenFirestoreEvents();
+        listenFirestoreSupports();
         listenNotifications();
     } else {
         document.getElementById('appShell').classList.add('hidden');
@@ -379,6 +379,7 @@ onAuthStateChanged(auth, async (user) => {
 
 window.logout = async () => {
     if (unsubscribeEvents) unsubscribeEvents();
+    if (unsubscribeSupports) unsubscribeSupports();
     if (unsubscribeNotifs) unsubscribeNotifs();
     await signOut(auth);
 };
@@ -763,6 +764,14 @@ window.deleteEvent = (docId, eventCode) => {
         'Se borrará la planeación, tickets y facturas asociadas a este folio.',
         async () => {
             try {
+                const relatedSupports = supportsList.filter(s => s.eventDocId === docId);
+                for (const sp of relatedSupports) {
+                    try {
+                        await deleteDoc(doc(db, "soportes_elc", sp.supportDocId));
+                    } catch (err) {
+                        console.warn(err);
+                    }
+                }
                 await deleteDoc(doc(db, "eventos_elc", docId));
                 window.showToast('Evento Eliminado', `El folio ${eventCode} fue eliminado.`, 'warning');
             } catch (err) {
@@ -946,18 +955,42 @@ ${ev.planDetails}
 };
 
 // =========================================================
-// 11. CARGA (CON COMPRESIÓN PARA 10+ TICKETS), VISOR Y DESCARGA
+// 11. SOPORTES EN COLECCIÓN APARTE (soportes_elc) PARA 10+ ARCHIVOS
 // =========================================================
+function listenFirestoreSupports() {
+    if (unsubscribeSupports) unsubscribeSupports();
+    const q = query(collection(db, "soportes_elc"), orderBy("uploadedAt", "asc"));
+    unsubscribeSupports = onSnapshot(q, (snapshot) => {
+        supportsList = snapshot.docs.map(d => ({
+            supportDocId: d.id,
+            ...d.data()
+        }));
+        window.renderAllViews();
+    });
+}
+
 function getEventTickets(ev) {
-    if (Array.isArray(ev.tickets)) return ev.tickets;
-    if (ev.ticketRef) return [{ id: 'legacy-t', ref: ev.ticketRef, fileName: ev.ticketFileName, fileData: ev.ticketFileData }];
-    return [];
+    const fromCollection = supportsList
+        .filter(s => s.eventDocId === ev.docId && s.type === 'TICKET')
+        .map(s => ({ ...s, id: s.supportDocId }));
+
+    const legacy = Array.isArray(ev.tickets)
+        ? ev.tickets.filter(t => !t.isSupportRef)
+        : (ev.ticketRef ? [{ id: 'legacy-t', ref: ev.ticketRef, fileName: ev.ticketFileName, fileData: ev.ticketFileData }] : []);
+
+    return [...legacy, ...fromCollection];
 }
 
 function getEventInvoices(ev) {
-    if (Array.isArray(ev.invoices)) return ev.invoices;
-    if (ev.invoiceRef) return [{ id: 'legacy-i', ref: ev.invoiceRef, fileName: ev.invoiceFileName, fileData: ev.invoiceFileData }];
-    return [];
+    const fromCollection = supportsList
+        .filter(s => s.eventDocId === ev.docId && s.type === 'FACTURA')
+        .map(s => ({ ...s, id: s.supportDocId }));
+
+    const legacy = Array.isArray(ev.invoices)
+        ? ev.invoices.filter(inv => !inv.isSupportRef)
+        : (ev.invoiceRef ? [{ id: 'legacy-i', ref: ev.invoiceRef, fileName: ev.invoiceFileName, fileData: ev.invoiceFileData }] : []);
+
+    return [...legacy, ...fromCollection];
 }
 
 function estimateBase64Bytes(dataUrl) {
@@ -966,21 +999,7 @@ function estimateBase64Bytes(dataUrl) {
     return Math.ceil((base64Part.length * 3) / 4);
 }
 
-function estimateEventPayloadBytes(ev, extraTickets = [], extraInvoices = []) {
-    const allTickets = [...getEventTickets(ev), ...extraTickets];
-    const allInvoices = [...getEventInvoices(ev), ...extraInvoices];
-
-    let bytes = 3500; // metadatos base del evento
-    for (const t of allTickets) {
-        bytes += estimateBase64Bytes(t.fileData) + 250;
-    }
-    for (const inv of allInvoices) {
-        bytes += estimateBase64Bytes(inv.fileData) + 250;
-    }
-    return bytes;
-}
-
-function compressImageFile(file, maxDimension = 1100, quality = 0.68) {
+function compressImageToDataUrl(file, maxDimension = 960, quality = 0.62) {
     return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = (event) => {
@@ -1015,6 +1034,15 @@ function compressImageFile(file, maxDimension = 1100, quality = 0.68) {
     });
 }
 
+function readFileAsBase64(file) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+    });
+}
+
 window.openUploadModal = (docId, type) => {
     const ev = eventsList.find(item => item.docId === docId);
     if (ev && type === 'TICKET') {
@@ -1029,9 +1057,7 @@ window.openUploadModal = (docId, type) => {
     document.getElementById('uploadModalTitle').textContent =
         type === 'TICKET' ? 'Subir Tickets de Compra' : 'Subir Facturas Generadas';
     document.getElementById('uploadModalSubtitle').textContent =
-        type === 'TICKET'
-            ? 'Las fotos se comprimen automáticamente para cargar 10+ tickets sin saturar la BD'
-            : 'Puedes adjuntar una o varias facturas (PDF, XML o Imagen)';
+        'Cada ticket o factura se guarda en su propio documento (puedes cargar 10+ sin límite por evento)';
     document.getElementById('uploadRefInput').placeholder =
         type === 'TICKET' ? 'Ej. Tickets Sam\'s / Costco / Materiales' : 'Ej. Factura F-2026-014';
 
@@ -1053,15 +1079,6 @@ window.updateSelectedFilesPreview = (input) => {
     else label.textContent = `${count} archivos seleccionados listos para subir`;
 };
 
-function readFileAsBase64(file) {
-    return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result);
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
-    });
-}
-
 document.getElementById('uploadForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!uploadTarget.docId) return;
@@ -1075,85 +1092,67 @@ document.getElementById('uploadForm').addEventListener('submit', async (e) => {
 
     if (files.length === 0) return;
 
-    for (const f of files) {
-        const isImage = f.type.startsWith('image/');
-        if (!isImage && f.size > MAX_NON_IMAGE_BYTES) {
-            window.showToast('Archivo muy pesado', `"${f.name}" supera los 350 KB permitidos para PDF/XML.`, 'error');
-            return;
-        }
-        if (isImage && f.size > 15 * 1024 * 1024) {
-            window.showToast('Imagen muy pesada', `"${f.name}" excede 15 MB.`, 'error');
-            return;
-        }
-    }
-
     btn.disabled = true;
-    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Optimizando y subiendo...</span>';
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Optimizando y guardando...</span>';
 
     try {
-        const newItems = [];
+        let savedCount = 0;
+        let skippedHeavy = 0;
+
         for (let i = 0; i < files.length; i++) {
             const file = files[i];
             let finalName = file.name;
             let finalData = '';
 
             if (file.type.startsWith('image/')) {
-                const compressed = await compressImageFile(file, 1050, 0.65);
+                const compressed = await compressImageToDataUrl(file, 960, 0.62);
                 finalName = compressed.fileName;
                 finalData = compressed.fileData;
             } else {
                 finalData = await readFileAsBase64(file);
             }
 
-            newItems.push({
-                id: Date.now() + '-' + i,
+            const approxBytes = estimateBase64Bytes(finalData);
+            if (approxBytes > MAX_STORED_FILE_BYTES) {
+                skippedHeavy++;
+                continue;
+            }
+
+            await addDoc(collection(db, "soportes_elc"), {
+                eventDocId: uploadTarget.docId,
+                eventCode: ev.id,
+                type: uploadTarget.type,
                 ref: files.length > 1 ? `${refText} (${i + 1})` : refText,
                 fileName: finalName,
                 fileData: finalData,
                 uploadedBy: currentUser.display,
                 uploadedAt: new Date().toISOString()
             });
+            savedCount++;
         }
 
-        const projectedBytes = uploadTarget.type === 'TICKET'
-            ? estimateEventPayloadBytes(ev, newItems, [])
-            : estimateEventPayloadBytes(ev, [], newItems);
-
-        if (projectedBytes > MAX_DOC_SAFE_BYTES) {
-            const usedKb = Math.round(projectedBytes / 1024);
-            window.showToast(
-                'Capacidad del evento llena',
-                `Este evento alcanzaría ~${usedKb} KB (límite Firestore: 1,024 KB). Elimina algún archivo anterior o sube menos archivos en este lote.`,
-                'error'
-            );
+        if (savedCount === 0) {
+            window.showToast('Archivo demasiado pesado', 'Ningún archivo pudo guardarse porque supera los 750 KB tras optimizarse.', 'error');
             return;
         }
 
-        const eventRef = doc(db, "eventos_elc", uploadTarget.docId);
-        if (uploadTarget.type === 'TICKET') {
-            const currentTickets = getEventTickets(ev);
-            await updateDoc(eventRef, { tickets: [...currentTickets, ...newItems] });
-            await pushSystemNotification(
-                `Tickets Subidos (${ev.id})`,
-                `${currentUser.display} cargó ${newItems.length} ticket(s) para ${ev.brand} - ${ev.store}.`,
-                'TICKET'
-            );
-            window.showToast('Tickets Guardados', `Se agregaron ${newItems.length} ticket(s) optimizados.`, 'success');
+        const labelPlural = uploadTarget.type === 'TICKET' ? 'ticket(s)' : 'factura(s)';
+        await pushSystemNotification(
+            `${uploadTarget.type === 'TICKET' ? 'Tickets' : 'Facturas'} Subidos (${ev.id})`,
+            `${currentUser.display} cargó ${savedCount} ${labelPlural} para ${ev.brand} - ${ev.store}.`,
+            uploadTarget.type
+        );
+
+        if (skippedHeavy > 0) {
+            window.showToast('Guardado parcial', `Se guardaron ${savedCount} ${labelPlural} y se omitieron ${skippedHeavy} por peso excesivo.`, 'warning');
         } else {
-            const currentInvoices = getEventInvoices(ev);
-            await updateDoc(eventRef, { invoices: [...currentInvoices, ...newItems] });
-            await pushSystemNotification(
-                `Facturas Subidas (${ev.id})`,
-                `${currentUser.display} subió ${newItems.length} factura(s) para ${ev.brand} - ${ev.store}.`,
-                'FACTURA'
-            );
-            window.showToast('Facturas Guardadas', `Se agregaron ${newItems.length} factura(s) para descarga.`, 'success');
+            window.showToast('Archivos Guardados', `Se agregaron ${savedCount} ${labelPlural} correctamente.`, 'success');
         }
 
         window.closeUploadModal();
     } catch (err) {
         console.error(err);
-        window.showToast('Error al subir', 'No se pudieron guardar los archivos en Firestore (revisa tamaño total del documento).', 'error');
+        window.showToast('Error al subir', 'No se pudieron guardar los archivos en Firestore. Revisa las reglas de la base de datos.', 'error');
     } finally {
         btn.disabled = false;
         btn.innerHTML = '<i class="fa-solid fa-upload"></i><span>Agregar Archivos</span>';
@@ -1187,7 +1186,7 @@ window.previewArrayFile = (docId, type, itemId) => {
             <div class="text-center p-8 bg-white rounded-2xl shadow">
                 <i class="fa-solid fa-file-code text-4xl text-blue-600 mb-3"></i>
                 <p class="text-sm font-bold text-slate-800">${item.fileName}</p>
-                <p class="text-xs text-slate-500 mt-1 mb-4">Este formato (XML/otro) está listo para descarga directa.</p>
+                <p class="text-xs text-slate-500 mt-1 mb-4">Este formato está listo para descarga directa.</p>
                 <button type="button" onclick="downloadArrayFile('${docId}', '${type}', '${itemId}')" class="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold">Descargar Archivo</button>
             </div>
         `;
@@ -1224,13 +1223,18 @@ window.removeArrayFile = (docId, type, itemId) => {
         '¿Deseas quitar este archivo del expediente?',
         async () => {
             try {
-                const eventRef = doc(db, "eventos_elc", docId);
-                if (type === 'TICKET') {
-                    const updated = getEventTickets(ev).filter(x => x.id !== itemId);
-                    await updateDoc(eventRef, { tickets: updated, ticketRef: '' });
+                const inSupports = supportsList.some(s => s.supportDocId === itemId);
+                if (inSupports) {
+                    await deleteDoc(doc(db, "soportes_elc", itemId));
                 } else {
-                    const updated = getEventInvoices(ev).filter(x => x.id !== itemId);
-                    await updateDoc(eventRef, { invoices: updated, invoiceRef: '' });
+                    const eventRef = doc(db, "eventos_elc", docId);
+                    if (type === 'TICKET') {
+                        const updated = (Array.isArray(ev.tickets) ? ev.tickets : []).filter(x => x.id !== itemId);
+                        await updateDoc(eventRef, { tickets: updated, ticketRef: '' });
+                    } else {
+                        const updated = (Array.isArray(ev.invoices) ? ev.invoices : []).filter(x => x.id !== itemId);
+                        await updateDoc(eventRef, { invoices: updated, invoiceRef: '' });
+                    }
                 }
                 window.showToast('Archivo Eliminado', 'Se actualizó la lista de documentos.', 'info');
             } catch (err) {
