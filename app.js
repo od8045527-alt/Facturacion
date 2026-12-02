@@ -1003,18 +1003,15 @@ window.executeWhatsAppSend = async (docId, rawPhone) => {
     const phoneWithCountry = cleanPhone.length === 10 ? '52' + cleanPhone : cleanPhone;
 
     const message = 
-`Hola *${ev.contractorName}*, te comparto la planeación aprobada para tu evento de *Estée Lauder Companies*:
-
-📌 *Folio:* ${ev.id}
-🏷️ *Marca:* ${ev.brand}
-🏬 *Tienda:* ${ev.store}
-📅 *Fechas:* ${ev.dates}${ev.schedule ? `\n⏰ *Horario:* ${ev.schedule}` : ''}
-💰 *Total Autorizado:* $${Number(ev.price).toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN ${ev.includeTip ? '(Incluye propina)' : ''} ${ev.includeIva ? '(Incluye IVA)' : ''}
-
-📋 *Planeación:*
-${ev.planDetails}
-
-⚠️ *Importante:* Recuerda subir tus *tickets* en el portal *el mismo día del evento o máximo 1 día después* para poder facturar.`;
+const message =
+`Hola *${ev.contractorName}*, te comparto la planeaci\u00f3n aprobada para tu evento de *Est\u00e9e Lauder Companies*:\n\n` +
+`\u{1F4CC} *Folio:* ${ev.id}\n` +
+`\u{1F3F7}\u{FE0F} *Marca:* ${ev.brand}\n` +
+`\u{1F3EC} *Tienda:* ${ev.store}\n` +
+`\u{1F4C5} *Fechas:* ${ev.dates}${ev.schedule ? `\n\u{23F0} *Horario:* ${ev.schedule}` : ''}\n` +
+`\u{1F4B0} *Total Autorizado:* $${Number(ev.price).toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN ${ev.includeTip ? '(Incluye propina)' : ''} ${ev.includeIva ? '(Incluye IVA)' : ''}\n\n` +
+`\u{1F4CB} *Planeaci\u00f3n:*\n${ev.planDetails}\n\n` +
+`\u{26A0}\u{FE0F} *Importante:* Recuerda subir tus *tickets* en el portal *el mismo d\u00eda del evento o m\u00e1ximo 1 d\u00eda despu\u00e9s* para poder facturar.`;
 
     try {
         await updateDoc(doc(db, "eventos_elc", docId), { whatsappSent: true });
