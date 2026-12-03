@@ -8,27 +8,37 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
+        :root {
+            --brand-navy: #071126;
+            --brand-navy-mid: #0f2347;
+            --brand-blue: #2563eb;
+            --brand-blue-hover: #1d4ed8;
+            --surface-bg: #f4f6fb;
+            --surface-card: #ffffff;
+            --border-subtle: #e2e8f0;
+        }
         body {
             font-family: 'Plus Jakarta Sans', sans-serif;
-            background-color: #f4f6fb;
+            background-color: var(--surface-bg);
             color: #0f172a;
         }
         /* Animación Login / Registro */
         .auth-wrapper {
             position: relative;
             width: 100%;
-            max-width: 920px;
-            min-height: 580px;
-            background: #ffffff;
+            max-width: 940px;
+            min-height: 600px;
+            background: var(--surface-card);
+            border: 1px solid rgba(255, 255, 255, 0.12);
             border-radius: 32px;
-            box-shadow: 0 25px 60px -15px rgba(15, 23, 42, 0.25);
+            box-shadow: 0 25px 60px -15px rgba(2, 6, 23, 0.45);
             overflow: hidden;
         }
         .form-box {
             position: absolute;
             top: 0;
             height: 100%;
-            transition: all 0.6s ease-in-out;
+            transition: transform 0.65s cubic-bezier(0.65, 0.05, 0.36, 1), opacity 0.45s ease;
         }
         .sign-in-box {
             left: 0;
@@ -60,7 +70,7 @@
             width: 50%;
             height: 100%;
             overflow: hidden;
-            transition: all 0.6s ease-in-out;
+            transition: transform 0.65s cubic-bezier(0.65, 0.05, 0.36, 1), border-radius 0.65s cubic-bezier(0.65, 0.05, 0.36, 1);
             border-radius: 120px 0 0 0;
             z-index: 10;
         }
@@ -69,14 +79,14 @@
             border-radius: 0 120px 0 0;
         }
         .toggle-panel-bg {
-            background: linear-gradient(145deg, #071126 0%, #0f2347 55%, #173568 100%);
-            color: #fff;
+            background: linear-gradient(150deg, var(--brand-navy) 0%, var(--brand-navy-mid) 58%, #163363 100%);
+            color: #ffffff;
             position: relative;
             left: -100%;
             height: 100%;
             width: 200%;
             transform: translateX(0);
-            transition: all 0.6s ease-in-out;
+            transition: transform 0.65s cubic-bezier(0.65, 0.05, 0.36, 1);
         }
         .auth-wrapper.active .toggle-panel-bg {
             transform: translateX(50%);
@@ -92,7 +102,7 @@
             padding: 0 2.5rem;
             text-align: center;
             top: 0;
-            transition: all 0.6s ease-in-out;
+            transition: transform 0.65s cubic-bezier(0.65, 0.05, 0.36, 1);
         }
         .toggle-left {
             transform: translateX(-200%);
@@ -106,6 +116,22 @@
         }
         .auth-wrapper.active .toggle-right {
             transform: translateX(200%);
+        }
+        .auth-input {
+            width: 100%;
+            padding: 0.65rem 0.95rem;
+            border-radius: 1rem;
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            font-size: 0.75rem;
+            color: #0f172a;
+            transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+        }
+        .auth-input:focus {
+            outline: none;
+            background-color: #ffffff;
+            border-color: var(--brand-blue);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
         }
         @media (max-width: 768px) {
             .auth-wrapper { min-height: 680px; }
@@ -168,19 +194,22 @@
     <!-- ========================================================= -->
     <!-- PANTALLA DE AUTENTICACIÓN                                 -->
     <!-- ========================================================= -->
-    <section id="authScreen" class="min-h-screen flex items-center justify-center p-4 bg-[#071126]">
+    <section id="authScreen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-[#050c1a] via-[#071126] to-[#0f2347]">
         <div id="authContainer" class="auth-wrapper">
             <!-- INICIAR SESIÓN -->
-            <div class="form-box sign-in-box flex flex-col justify-center px-8 sm:px-12 py-8 bg-white">
+            <div class="form-box sign-in-box flex flex-col justify-center px-8 sm:px-11 py-8 bg-white">
                 <div class="mb-5">
-                    <span class="text-[10px] font-extrabold uppercase tracking-[0.2em] text-blue-700 block">Estée Lauder Companies</span>
-                    <h1 class="text-2xl font-extrabold text-slate-900 mt-1">Iniciar Sesión</h1>
+                    <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-blue-50 border border-blue-100 mb-2">
+                        <span class="w-1.5 h-1.5 rounded-full bg-blue-600"></span>
+                        <span class="text-[10px] font-extrabold uppercase tracking-[0.18em] text-blue-700">Estée Lauder Companies</span>
+                    </div>
+                    <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Iniciar Sesión</h1>
                     <p class="text-xs text-slate-500 mt-0.5">Accede al portal operativo de eventos y facturación</p>
                 </div>
 
                 <div id="loginAlert" class="hidden"></div>
 
-                <button type="button" id="btnGoogleLogin" class="w-full py-2.5 px-4 rounded-2xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold text-xs flex items-center justify-center gap-2.5 transition mb-4">
+                <button type="button" id="btnGoogleLogin" class="w-full py-2.5 px-4 rounded-2xl bg-slate-50 border border-slate-200 hover:bg-slate-100 hover:border-slate-300 text-slate-700 font-semibold text-xs flex items-center justify-center gap-2.5 transition mb-4">
                     <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" class="w-4 h-4">
                     <span>Continuar con Google</span>
                 </button>
@@ -191,23 +220,23 @@
                     <div class="border-t border-slate-200 w-full"></div>
                 </div>
 
-                <form id="loginForm" class="space-y-3">
+                <form id="loginForm" class="space-y-3.5">
                     <div>
                         <label class="text-[11px] font-bold text-slate-700 block mb-1">Correo electrónico</label>
-                        <input id="loginUser" type="email" required placeholder="usuario@estee.com" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-100/80 border border-slate-200 text-xs focus:outline-none focus:border-blue-600 focus:bg-white transition">
+                        <input id="loginUser" type="email" required placeholder="usuario@estee.com" class="auth-input">
                     </div>
                     <div>
                         <label class="text-[11px] font-bold text-slate-700 block mb-1">Contraseña</label>
                         <div class="relative">
-                            <input id="loginPass" type="password" required placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-100/80 border border-slate-200 text-xs pr-10 focus:outline-none focus:border-blue-600 focus:bg-white transition">
-                            <button type="button" onclick="togglePasswordVisibility('loginPass', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 text-xs">
+                            <input id="loginPass" type="password" required placeholder="••••••••" class="auth-input pr-10">
+                            <button type="button" onclick="togglePasswordVisibility('loginPass', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-blue-600 text-xs transition">
                                 <i class="fa-regular fa-eye"></i>
                             </button>
                         </div>
                     </div>
 
                     <div class="flex justify-end">
-                        <button type="button" id="forgotPassBtn" class="text-[11px] font-semibold text-blue-600 hover:underline">¿Olvidaste tu contraseña?</button>
+                        <button type="button" id="forgotPassBtn" class="text-[11px] font-semibold text-blue-600 hover:text-blue-700 hover:underline">¿Olvidaste tu contraseña?</button>
                     </div>
 
                     <button type="submit" id="btnLoginSubmit" class="w-full py-3 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-lg shadow-blue-600/25 transition">
@@ -222,10 +251,13 @@
             </div>
 
             <!-- REGISTRO -->
-            <div class="form-box sign-up-box flex flex-col justify-center px-8 sm:px-12 py-6 bg-white overflow-y-auto">
-                <div class="mb-4">
-                    <span class="text-[10px] font-extrabold uppercase tracking-[0.2em] text-blue-700 block">Nuevo Acceso</span>
-                    <h2 class="text-2xl font-extrabold text-slate-900 mt-0.5">Crear Cuenta</h2>
+            <div class="form-box sign-up-box flex flex-col justify-center px-8 sm:px-11 py-6 bg-white overflow-y-auto">
+                <div class="mb-3.5">
+                    <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-blue-50 border border-blue-100 mb-1.5">
+                        <span class="w-1.5 h-1.5 rounded-full bg-blue-600"></span>
+                        <span class="text-[10px] font-extrabold uppercase tracking-[0.18em] text-blue-700">Nuevo Acceso</span>
+                    </div>
+                    <h2 class="text-2xl font-extrabold text-slate-900 tracking-tight">Crear Cuenta</h2>
                     <p class="text-xs text-slate-500">Selecciona tu perfil operativo en el sistema</p>
                 </div>
 
@@ -234,24 +266,24 @@
                 <form id="registerForm" class="space-y-2.5">
                     <div>
                         <label class="text-[11px] font-bold text-slate-700 block mb-1">Nombre completo</label>
-                        <input id="regName" type="text" required placeholder="Ej. Valeria Gómez" class="w-full px-3.5 py-2 rounded-2xl bg-slate-100/80 border border-slate-200 text-xs focus:outline-none focus:border-blue-600">
+                        <input id="regName" type="text" required placeholder="Ej. Valeria Gómez" class="auth-input">
                     </div>
                     <div>
                         <label class="text-[11px] font-bold text-slate-700 block mb-1">Correo electrónico</label>
-                        <input id="regEmail" type="email" required placeholder="correo@empresa.com" class="w-full px-3.5 py-2 rounded-2xl bg-slate-100/80 border border-slate-200 text-xs focus:outline-none focus:border-blue-600">
+                        <input id="regEmail" type="email" required placeholder="correo@empresa.com" class="auth-input">
                     </div>
                     <div>
                         <label class="text-[11px] font-bold text-slate-700 block mb-1">Contraseña</label>
                         <div class="relative">
-                            <input id="regPass" type="password" required minlength="6" placeholder="Mínimo 6 caracteres" class="w-full px-3.5 py-2 rounded-2xl bg-slate-100/80 border border-slate-200 text-xs pr-10 focus:outline-none focus:border-blue-600">
-                            <button type="button" onclick="togglePasswordVisibility('regPass', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 text-xs">
+                            <input id="regPass" type="password" required minlength="6" placeholder="Mínimo 6 caracteres" class="auth-input pr-10">
+                            <button type="button" onclick="togglePasswordVisibility('regPass', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-blue-600 text-xs transition">
                                 <i class="fa-regular fa-eye"></i>
                             </button>
                         </div>
                     </div>
                     <div>
                         <label class="text-[11px] font-bold text-slate-700 block mb-1">Perfil / Rol Operativo</label>
-                        <select id="regRole" onchange="document.getElementById('adminCodeWrap').classList.toggle('hidden', this.value !== 'ADMIN_GENERAL')" class="w-full px-3.5 py-2 rounded-2xl bg-slate-100/80 border border-slate-200 text-xs font-semibold text-slate-800 focus:outline-none focus:border-blue-600">
+                        <select id="regRole" onchange="document.getElementById('adminCodeWrap').classList.toggle('hidden', this.value !== 'ADMIN_GENERAL')" class="auth-input font-semibold text-slate-800">
                             <option value="SUPERVISOR">Supervisor</option>
                             <option value="EJECUTIVO">Ejecutivo</option>
                             <option value="COUNTER">Counter Manager</option>
@@ -259,11 +291,11 @@
                         </select>
                     </div>
                     <div id="adminCodeWrap" class="hidden">
-                        <label class="text-[11px] font-bold text-amber-800 block mb-1">Código de Autorización Admin</label>
-                        <input id="regAdminCode" type="password" placeholder="Código proporcionado por Admin" class="w-full px-3.5 py-2 rounded-2xl bg-amber-50 border border-amber-200 text-xs focus:outline-none focus:border-amber-500">
+                        <label class="text-[11px] font-bold text-blue-900 block mb-1">Código de Autorización Admin</label>
+                        <input id="regAdminCode" type="password" placeholder="Código proporcionado por Admin" class="auth-input bg-blue-50/60 border-blue-200">
                     </div>
 
-                    <button type="submit" id="btnRegSubmit" class="w-full py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-lg transition mt-1">
+                    <button type="submit" id="btnRegSubmit" class="w-full py-2.5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-lg shadow-blue-600/25 transition mt-1">
                         Registrar y Entrar
                     </button>
                 </form>
@@ -278,18 +310,24 @@
             <div class="toggle-container">
                 <div class="toggle-panel-bg">
                     <div class="toggle-side toggle-left">
+                        <div class="w-12 h-12 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center mb-4 text-blue-300 text-lg">
+                            <i class="fa-solid fa-right-to-bracket"></i>
+                        </div>
                         <span class="text-[10px] font-extrabold uppercase tracking-[0.25em] text-blue-300 mb-2">Estée Lauder Companies</span>
                         <h3 class="text-2xl font-extrabold mb-2">¿Ya tienes cuenta?</h3>
                         <p class="text-xs text-slate-300 leading-relaxed mb-6">Inicia sesión con tu correo registrado para gestionar eventos, tickets y facturación.</p>
-                        <button type="button" id="loginToggleBtn" class="px-7 py-2.5 rounded-2xl border border-white/40 hover:bg-white hover:text-slate-900 text-xs font-bold transition">
+                        <button type="button" id="loginToggleBtn" class="px-7 py-2.5 rounded-2xl bg-white/10 border border-white/30 hover:bg-blue-600 hover:border-blue-600 text-white text-xs font-bold transition">
                             Iniciar Sesión
                         </button>
                     </div>
                     <div class="toggle-side toggle-right">
+                        <div class="w-12 h-12 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center mb-4 text-blue-300 text-lg">
+                            <i class="fa-solid fa-user-plus"></i>
+                        </div>
                         <span class="text-[10px] font-extrabold uppercase tracking-[0.25em] text-blue-300 mb-2">Portal Operativo</span>
                         <h3 class="text-2xl font-extrabold mb-2">¿Nuevo en el equipo?</h3>
                         <p class="text-xs text-slate-300 leading-relaxed mb-6">Crea tu cuenta como Supervisor, Ejecutivo, Counter Manager o Administrador General.</p>
-                        <button type="button" id="registerToggleBtn" class="px-7 py-2.5 rounded-2xl border border-white/40 hover:bg-white hover:text-slate-900 text-xs font-bold transition">
+                        <button type="button" id="registerToggleBtn" class="px-7 py-2.5 rounded-2xl bg-white/10 border border-white/30 hover:bg-blue-600 hover:border-blue-600 text-white text-xs font-bold transition">
                             Crear Cuenta
                         </button>
                     </div>
@@ -307,7 +345,7 @@
         <header class="bg-slate-950 text-white sticky top-0 z-40 border-b border-white/10">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
                 <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center font-extrabold text-sm shadow-lg">
+                    <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-blue-600 to-blue-800 flex items-center justify-center font-extrabold text-sm shadow-lg">
                         ELC
                     </div>
                     <div>
@@ -377,7 +415,7 @@
                             <p class="text-xs text-slate-500 mt-0.5">Calcula Costo Base + Fee (18%), asigna Centro de Cargo y administra el planning</p>
                         </div>
                         <div class="flex flex-wrap items-center gap-2">
-                            <button type="button" onclick="openCoordinatorsPlanningModal()" class="px-4 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-2 shadow-sm transition">
+                            <button type="button" onclick="openCoordinatorsPlanningModal()" class="px-4 py-2.5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-2 shadow-sm transition">
                                 <i class="fa-solid fa-briefcase"></i>
                                 <span>Planning Coordinadores</span>
                             </button>
@@ -489,7 +527,7 @@
                         </div>
 
                         <div class="flex flex-wrap justify-end gap-2.5 pt-1">
-                            <button type="button" onclick="openDraftEventEmailModal()" class="px-4 py-2.5 rounded-2xl border border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100 text-indigo-700 text-xs font-bold flex items-center gap-2 transition">
+                            <button type="button" onclick="openDraftEventEmailModal()" class="px-4 py-2.5 rounded-2xl border border-blue-200 bg-blue-50/70 hover:bg-blue-100 text-blue-700 text-xs font-bold flex items-center gap-2 transition">
                                 <i class="fa-solid fa-envelope-open-text"></i>
                                 <span>Enviar / Ver Planning</span>
                             </button>
@@ -562,39 +600,39 @@
                             <span class="text-xs font-extrabold text-blue-700">Sam's Club</span>
                             <span class="text-[10px] font-semibold text-slate-500">Facturar <i class="fa-solid fa-arrow-up-right-from-square ml-0.5"></i></span>
                         </a>
-                        <a href="https://www.lacomer.com.mx/emision-cfdiwebangular/#/lacomer" target="_blank" rel="noopener" class="p-3.5 rounded-2xl border border-slate-200 hover:border-orange-500 hover:bg-orange-50/40 flex flex-col items-center justify-center text-center gap-2 transition">
-                            <span class="text-xs font-extrabold text-orange-600">La Comer</span>
+                        <a href="https://www.lacomer.com.mx/emision-cfdiwebangular/#/lacomer" target="_blank" rel="noopener" class="p-3.5 rounded-2xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/40 flex flex-col items-center justify-center text-center gap-2 transition">
+                            <span class="text-xs font-extrabold text-blue-700">La Comer</span>
                             <span class="text-[10px] font-semibold text-slate-500">Facturar <i class="fa-solid fa-arrow-up-right-from-square ml-0.5"></i></span>
                         </a>
-                        <a href="https://www.lacomer.com.mx/emision-cfdiwebangular/#/lacomer" target="_blank" rel="noopener" class="p-3.5 rounded-2xl border border-slate-200 hover:border-red-500 hover:bg-red-50/40 flex flex-col items-center justify-center text-center gap-2 transition">
-                            <span class="text-xs font-extrabold text-red-700">City Market</span>
+                        <a href="https://www.lacomer.com.mx/emision-cfdiwebangular/#/lacomer" target="_blank" rel="noopener" class="p-3.5 rounded-2xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/40 flex flex-col items-center justify-center text-center gap-2 transition">
+                            <span class="text-xs font-extrabold text-slate-800">City Market</span>
                             <span class="text-[10px] font-semibold text-slate-500">Facturar <i class="fa-solid fa-arrow-up-right-from-square ml-0.5"></i></span>
                         </a>
-                        <a href="https://www.masfacturaweb.com.mx/chedraui/chedraui_mfw.aspx" target="_blank" rel="noopener" class="p-3.5 rounded-2xl border border-slate-200 hover:border-orange-500 hover:bg-orange-50/40 flex flex-col items-center justify-center text-center gap-2 transition">
-                            <span class="text-xs font-extrabold text-orange-600">Chedraui</span>
+                        <a href="https://www.masfacturaweb.com.mx/chedraui/chedraui_mfw.aspx" target="_blank" rel="noopener" class="p-3.5 rounded-2xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/40 flex flex-col items-center justify-center text-center gap-2 transition">
+                            <span class="text-xs font-extrabold text-blue-700">Chedraui</span>
                             <span class="text-[10px] font-semibold text-slate-500">Facturar <i class="fa-solid fa-arrow-up-right-from-square ml-0.5"></i></span>
                         </a>
-                        <a href="https://facturacion.heb.com.mx/cli/invoice-create/" target="_blank" rel="noopener" class="p-3.5 rounded-2xl border border-slate-200 hover:border-red-500 hover:bg-red-50/40 flex flex-col items-center justify-center text-center gap-2 transition">
+                        <a href="https://facturacion.heb.com.mx/cli/invoice-create/" target="_blank" rel="noopener" class="p-3.5 rounded-2xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/40 flex flex-col items-center justify-center text-center gap-2 transition">
                             <img src="https://upload.wikimedia.org/wikipedia/commons/e/e7/H-E-B_logo.svg" alt="H-E-B" class="portal-logo">
                             <span class="text-[10px] font-semibold text-slate-500">Facturar <i class="fa-solid fa-arrow-up-right-from-square ml-0.5"></i></span>
                         </a>
-                        <a href="https://aplicaciones.casaley.com.mx/facturacionelectronica/CapturaFacturacion.aspx?AspxAutoDetectCookieSupport=1" target="_blank" rel="noopener" class="p-3.5 rounded-2xl border border-slate-200 hover:border-red-600 hover:bg-red-50/40 flex flex-col items-center justify-center text-center gap-2 transition">
-                            <span class="text-xs font-extrabold text-red-700">Casa Ley</span>
+                        <a href="https://aplicaciones.casaley.com.mx/facturacionelectronica/CapturaFacturacion.aspx?AspxAutoDetectCookieSupport=1" target="_blank" rel="noopener" class="p-3.5 rounded-2xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/40 flex flex-col items-center justify-center text-center gap-2 transition">
+                            <span class="text-xs font-extrabold text-slate-800">Casa Ley</span>
                             <span class="text-[10px] font-semibold text-slate-500">Facturar <i class="fa-solid fa-arrow-up-right-from-square ml-0.5"></i></span>
                         </a>
-                        <a href="https://www.soriana.com/facturacion.html" target="_blank" rel="noopener" class="p-3.5 rounded-2xl border border-slate-200 hover:border-red-500 hover:bg-red-50/40 flex flex-col items-center justify-center text-center gap-2 transition">
-                            <span class="text-xs font-extrabold text-red-600">Soriana</span>
+                        <a href="https://www.soriana.com/facturacion.html" target="_blank" rel="noopener" class="p-3.5 rounded-2xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/40 flex flex-col items-center justify-center text-center gap-2 transition">
+                            <span class="text-xs font-extrabold text-blue-700">Soriana</span>
                             <span class="text-[10px] font-semibold text-slate-500">Facturar <i class="fa-solid fa-arrow-up-right-from-square ml-0.5"></i></span>
                         </a>
-                        <a href="https://facturacion.liverpool.com.mx/" target="_blank" rel="noopener" class="p-3.5 rounded-2xl border border-slate-200 hover:border-pink-500 hover:bg-pink-50/40 flex flex-col items-center justify-center text-center gap-2 transition">
-                            <span class="text-xs font-extrabold text-pink-700">Liverpool</span>
+                        <a href="https://facturacion.liverpool.com.mx/" target="_blank" rel="noopener" class="p-3.5 rounded-2xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/40 flex flex-col items-center justify-center text-center gap-2 transition">
+                            <span class="text-xs font-extrabold text-slate-800">Liverpool</span>
                             <span class="text-[10px] font-semibold text-slate-500">Facturar <i class="fa-solid fa-arrow-up-right-from-square ml-0.5"></i></span>
                         </a>
-                        <a href="https://www.elpalaciodehierro.com/facturacion" target="_blank" rel="noopener" class="p-3.5 rounded-2xl border border-slate-200 hover:border-amber-500 hover:bg-amber-50/40 flex flex-col items-center justify-center text-center gap-2 transition">
-                            <span class="text-xs font-extrabold text-amber-800">Palacio de Hierro</span>
+                        <a href="https://www.elpalaciodehierro.com/facturacion" target="_blank" rel="noopener" class="p-3.5 rounded-2xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/40 flex flex-col items-center justify-center text-center gap-2 transition">
+                            <span class="text-xs font-extrabold text-slate-800">Palacio de Hierro</span>
                             <span class="text-[10px] font-semibold text-slate-500">Facturar <i class="fa-solid fa-arrow-up-right-from-square ml-0.5"></i></span>
                         </a>
-                        <a href="https://www.sears.com.mx/facturacion/" target="_blank" rel="noopener" class="p-3.5 rounded-2xl border border-slate-200 hover:border-blue-600 hover:bg-blue-50/40 flex flex-col items-center justify-center text-center gap-2 transition">
+                        <a href="https://www.sears.com.mx/facturacion/" target="_blank" rel="noopener" class="p-3.5 rounded-2xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/40 flex flex-col items-center justify-center text-center gap-2 transition">
                             <img src="https://upload.wikimedia.org/wikipedia/commons/3/3c/Sears_logo_2010.svg" alt="Sears" class="portal-logo">
                             <span class="text-[10px] font-semibold text-slate-500">Facturar <i class="fa-solid fa-arrow-up-right-from-square ml-0.5"></i></span>
                         </a>
@@ -711,7 +749,7 @@
         </main>
 
         <!-- BOTÓN FLOTANTE Y VENTANA DEL ASISTENTE IA -->
-        <button type="button" onclick="document.getElementById('aiBotModal').classList.toggle('hidden')" class="fixed bottom-5 right-5 z-40 px-4 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-2 shadow-2xl transition">
+        <button type="button" onclick="document.getElementById('aiBotModal').classList.toggle('hidden')" class="fixed bottom-5 right-5 z-40 px-4 py-3 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-2 shadow-2xl shadow-blue-600/30 transition">
             <i class="fa-solid fa-sparkles"></i>
             <span>Asistente IA</span>
         </button>
@@ -719,7 +757,7 @@
         <div id="aiBotModal" class="hidden fixed bottom-20 right-5 z-50 bg-white rounded-3xl max-w-sm w-[calc(100vw-2.5rem)] p-4 shadow-2xl border border-slate-200 flex flex-col h-[440px]">
             <div class="flex items-center justify-between pb-2.5 border-b border-slate-100">
                 <div class="flex items-center gap-2">
-                    <div class="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center text-xs"><i class="fa-solid fa-sparkles"></i></div>
+                    <div class="w-8 h-8 rounded-xl bg-blue-600 text-white flex items-center justify-center text-xs"><i class="fa-solid fa-sparkles"></i></div>
                     <div>
                         <h3 class="text-xs font-extrabold text-slate-900">Asistente Operativo ELC</h3>
                         <span class="text-[10px] text-slate-400 block">Consultas rápidas sobre eventos y flujos</span>
@@ -737,7 +775,7 @@
             </div>
             <form id="botChatForm" class="flex gap-2 pt-2 border-t border-slate-100">
                 <input id="botUserInput" type="text" placeholder="Escribe tu consulta..." class="flex-1 px-3 py-2 rounded-xl bg-slate-100 text-xs focus:outline-none">
-                <button type="submit" id="botSendBtn" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold"><i class="fa-solid fa-paper-plane"></i></button>
+                <button type="submit" id="botSendBtn" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold"><i class="fa-solid fa-paper-plane"></i></button>
             </form>
         </div>
     </div>
