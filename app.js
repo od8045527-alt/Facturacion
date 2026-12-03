@@ -557,19 +557,20 @@ function loadRoleView(role) {
 }
 
 // =========================================================
-// 6. CÁLCULO DE FEE (18%) + IVA (16%), PROGRAMACIÓN Y CALENDARIO
+// 6. CÁLCULO DE FEE (18%) E IVA (16%), PROGRAMACIÓN Y CALENDARIO
 // =========================================================
 function computeFinancialBreakdown(rawBase) {
     const base = Number(rawBase) || 0;
     const feeAmount = Number((base * FEE_RATE).toFixed(2));
+    const subtotalWithFee = Number((base + feeAmount).toFixed(2));
     const ivaAmount = Number((base * IVA_RATE).toFixed(2));
-    const totalAmount = Number((base + feeAmount + ivaAmount).toFixed(2));
-    return { base, feeAmount, ivaAmount, totalAmount };
+    const totalWithIva = Number((base + feeAmount + ivaAmount).toFixed(2));
+    return { base, feeAmount, subtotalWithFee, ivaAmount, totalWithIva };
 }
 
 window.recalculateSupBudget = () => {
     const baseInput = document.getElementById('supBasePrice');
-    const { base, feeAmount, ivaAmount, totalAmount } = computeFinancialBreakdown(baseInput ? baseInput.value : 0);
+    const { base, feeAmount, subtotalWithFee, ivaAmount, totalWithIva } = computeFinancialBreakdown(baseInput ? baseInput.value : 0);
 
     const calcBaseEl = document.getElementById('calcBase');
     const calcFeeEl = document.getElementById('calcFee');
@@ -578,13 +579,11 @@ window.recalculateSupBudget = () => {
 
     if (calcBaseEl) calcBaseEl.textContent = '$' + base.toLocaleString('es-MX', { minimumFractionDigits: 2 });
     if (calcFeeEl) calcFeeEl.textContent = '$' + feeAmount.toLocaleString('es-MX', { minimumFractionDigits: 2 });
-    // En la pantalla de Supervisor se oculta el IVA; si existe el elemento se mantiene oculto o sin exponerlo
-    if (calcIvaEl) {
-        calcIvaEl.textContent = '$' + ivaAmount.toLocaleString('es-MX', { minimumFractionDigits: 2 });
-    }
-    if (calcTotalEl) calcTotalEl.textContent = '$' + totalAmount.toLocaleString('es-MX', { minimumFractionDigits: 2 });
+    if (calcIvaEl) calcIvaEl.textContent = '$' + ivaAmount.toLocaleString('es-MX', { minimumFractionDigits: 2 });
+    // Supervisor: solo Costo Base + Fee (18%), sin IVA
+    if (calcTotalEl) calcTotalEl.textContent = '$' + subtotalWithFee.toLocaleString('es-MX', { minimumFractionDigits: 2 });
 
-    return { base, feeAmount, ivaAmount, totalAmount };
+    return { base, feeAmount, subtotalWithFee, ivaAmount, totalWithIva };
 };
 
 function buildGoogleCalendarUrl(ev) {
@@ -595,12 +594,15 @@ function buildGoogleCalendarUrl(ev) {
 
     const chainAndStore = [ev.chain, ev.store].filter(Boolean).join(' - ') || ev.store || '';
     const title = `Evento ${ev.brand} - ${chainAndStore} (${ev.id})`;
+    const bd = computeFinancialBreakdown(ev.basePrice || ev.price || 0);
+    const totalFull = Number(ev.price || bd.totalWithIva);
+
     const details = [
         ev.eventType ? `Tipo de Evento: ${ev.eventType}` : '',
         ev.costCenter ? `Centro de Cargo: ${ev.costCenter}` : '',
         `Creado por: ${ev.supervisorName || currentUser.display}`,
         `Counter Manager: ${ev.contractorName} (${ev.contractorPhone})`,
-        `Total: $${Number(ev.price).toLocaleString('es-MX')} MXN`,
+        `Total: $${totalFull.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN`,
         ev.planDetails ? `Planeación: ${ev.planDetails}` : ''
     ].filter(Boolean).join('\n');
 
@@ -649,9 +651,10 @@ document.getElementById('supervisorEventForm')?.addEventListener('submit', async
             basePrice: calc.base,
             feeRate: FEE_RATE,
             feeAmount: calc.feeAmount,
+            subtotalWithFee: calc.subtotalWithFee,
             ivaRate: IVA_RATE,
             ivaAmount: calc.ivaAmount,
-            price: calc.totalAmount,
+            price: calc.totalWithIva,
             contractorName: document.getElementById('supContractorName').value.trim(),
             contractorPhone: document.getElementById('supContractorPhone').value.replace(/\D/g, ''),
             contractorPhone2: document.getElementById('supContractorPhone2').value.replace(/\D/g, ''),
@@ -673,7 +676,7 @@ document.getElementById('supervisorEventForm')?.addEventListener('submit', async
         const placeLabel = [chainText, storeText].filter(Boolean).join(' - ');
         await pushSystemNotification(
             `Nueva Planeación ${newEv.id}`,
-            `${newEv.brand} en ${placeLabel} (${newEv.dates}${eventTypeText ? ' \u2022 ' + eventTypeText : ''}) \u2022 Total: $${newEv.price.toLocaleString('es-MX')} MXN.`,
+            `${newEv.brand} en ${placeLabel} (${newEv.dates}${eventTypeText ? ' \u2022 ' + eventTypeText : ''}) \u2022 Base + Fee: $${calc.subtotalWithFee.toLocaleString('es-MX')} MXN.`,
             'PLAN'
         );
 
@@ -697,11 +700,12 @@ function openCalendarPrompt(ev) {
 
     const placeLabel = [ev.chain, ev.store].filter(Boolean).join(' - ');
     const title = `Evento ${ev.brand} - ${placeLabel} (${ev.id})`;
+    const bd = computeFinancialBreakdown(ev.basePrice || ev.price || 0);
     const details = [
         ev.eventType ? `Tipo de Evento: ${ev.eventType}` : '',
         ev.costCenter ? `Centro de Cargo: ${ev.costCenter}` : '',
         `Counter Manager: ${ev.contractorName} (${ev.contractorPhone})`,
-        `Presupuesto Total: $${Number(ev.price).toLocaleString('es-MX')} MXN`,
+        `Base + Fee (18%): $${bd.subtotalWithFee.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN`,
         `Planeación: ${ev.planDetails}`
     ].filter(Boolean).join('\n');
 
@@ -709,7 +713,7 @@ function openCalendarPrompt(ev) {
     if (gcalLink) gcalLink.href = buildGoogleCalendarUrl(ev);
 
     const calSummary = document.getElementById('calModalSummary');
-    if (calSummary) calSummary.textContent = `${ev.brand} en ${placeLabel} (${ev.dates}) \u2022 $${Number(ev.price).toLocaleString('es-MX')} MXN`;
+    if (calSummary) calSummary.textContent = `${ev.brand} en ${placeLabel} (${ev.dates}) \u2022 $${bd.subtotalWithFee.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN (Base + 18%)`;
 
     const icsBtn = document.getElementById('btnDownloadIcs');
     if (icsBtn) {
@@ -937,10 +941,9 @@ Comparto el detalle de planeación para revisión y confirmación:
 \u2022 Counter Manager: ${contractorName} (${contractorPhone})
 
 DESGLOSE DE IMPORTES:
-\u2022 Importe Base: $${calc.base.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN
+\u2022 Costo Base: $${calc.base.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN
 \u2022 Fee (18%): $${calc.feeAmount.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN
-\u2022 IVA (16%): $${calc.ivaAmount.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN
-\u2022 TOTAL ESTIMADO: $${calc.totalAmount.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN
+\u2022 Total Base + Fee (18%): $${calc.subtotalWithFee.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN
 
 Detalles de Planeación / Conceptos:
 ${planDetails}
@@ -959,14 +962,25 @@ window.openSingleEventEmailModal = (docId) => {
     const base = Number(ev.basePrice || ev.price || 0);
     const breakdown = computeFinancialBreakdown(base);
     const fee = Number(ev.feeAmount ?? breakdown.feeAmount);
+    const subtotalWithFee = Number(ev.subtotalWithFee ?? breakdown.subtotalWithFee);
     const iva = Number(ev.ivaAmount ?? breakdown.ivaAmount);
-    const total = Number(ev.price || breakdown.totalAmount);
+    const total = Number(ev.price || breakdown.totalWithIva);
     const placeLabel = [ev.chain, ev.store].filter(Boolean).join(' - ');
 
     const recipientInput = document.getElementById('emailRecipientInput');
     if (recipientInput && ev.coordinatorEmail) {
         recipientInput.value = ev.coordinatorEmail;
     }
+
+    const isFullFinanceRole = currentUser.role === 'EJECUTIVO' || currentUser.role === 'ADMIN_GENERAL';
+    const breakdownLines = isFullFinanceRole
+        ? `\u2022 Costo Base: $${base.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN
+\u2022 Fee (18%): $${fee.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN
+\u2022 IVA (16%): $${iva.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN
+\u2022 TOTAL AUTORIZADO: $${total.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN`
+        : `\u2022 Costo Base: $${base.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN
+\u2022 Fee (18%): $${fee.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN
+\u2022 TOTAL BASE + FEE (18%): $${subtotalWithFee.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN`;
 
     document.getElementById('emailModalTitle').textContent = `Machote de Correo \u2022 ${ev.id}`;
     document.getElementById('emailModalSubtitle').textContent = `${ev.brand} \u2022 ${placeLabel}`;
@@ -987,10 +1001,7 @@ Por medio del presente comparto el detalle administrativo del evento realizado p
 \u2022 Counter Manager asignado: ${ev.contractorName} (${ev.contractorPhone})
 
 DESGLOSE DE IMPORTES:
-\u2022 Importe Base: $${base.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN
-\u2022 Fee (18%): $${fee.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN
-\u2022 IVA (16%): $${iva.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN
-\u2022 TOTAL AUTORIZADO: $${total.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN
+${breakdownLines}
 
 ESTATUS DE VALIDACIÓN Y SOPORTE:
 \u2022 Validación Supervisor: ${ev.supervisorConfirmed ? 'CONFIRMADO (' + ev.supervisorConfirmedBy + ')' : 'Pendiente'}
@@ -1015,16 +1026,28 @@ window.openCoordinatorsPlanningModal = () => {
         return;
     }
 
+    const isFullFinanceRole = currentUser.role === 'EJECUTIVO' || currentUser.role === 'ADMIN_GENERAL';
+
     const lines = eventsList.map((ev, idx) => {
         const placeLabel = [ev.chain, ev.store].filter(Boolean).join(' - ');
         const base = Number(ev.basePrice || ev.price || 0);
         const bd = computeFinancialBreakdown(base);
         const fee = Number(ev.feeAmount ?? bd.feeAmount);
+        const subFee = Number(ev.subtotalWithFee ?? bd.subtotalWithFee);
         const iva = Number(ev.ivaAmount ?? bd.ivaAmount);
-        return `${idx + 1}. [${ev.id}] ${ev.brand} | ${placeLabel} | CeCo: ${ev.costCenter || 'N/A'} | Tipo: ${ev.eventType || 'N/A'} | Fechas: ${ev.dates} | Por: ${ev.supervisorName || 'N/A'} | Counter Mgr: ${ev.contractorName} | Base: $${base.toFixed(2)} | Fee 18%: $${fee.toFixed(2)} | IVA 16%: $${iva.toFixed(2)} | Total: $${Number(ev.price).toLocaleString('es-MX', { minimumFractionDigits: 2 })} | Vo.Bo. Sup: ${ev.supervisorConfirmed ? 'OK' : 'Pendiente'} | Vo.Bo. Admin: ${ev.adminConfirmed ? 'OK' : 'Pendiente'}`;
+        const total = Number(ev.price || bd.totalWithIva);
+
+        const moneyText = isFullFinanceRole
+            ? `Base: $${base.toFixed(2)} | Fee 18%: $${fee.toFixed(2)} | IVA 16%: $${iva.toFixed(2)} | Total: $${total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`
+            : `Base: $${base.toFixed(2)} | Fee 18%: $${fee.toFixed(2)} | Base + Fee: $${subFee.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`;
+
+        return `${idx + 1}. [${ev.id}] ${ev.brand} | ${placeLabel} | CeCo: ${ev.costCenter || 'N/A'} | Tipo: ${ev.eventType || 'N/A'} | Fechas: ${ev.dates} | Por: ${ev.supervisorName || 'N/A'} | Counter Mgr: ${ev.contractorName} | ${moneyText} | Vo.Bo. Sup: ${ev.supervisorConfirmed ? 'OK' : 'Pendiente'} | Vo.Bo. Admin: ${ev.adminConfirmed ? 'OK' : 'Pendiente'}`;
     }).join('\n');
 
-    const totalGlobal = eventsList.reduce((acc, e) => acc + (Number(e.price) || 0), 0);
+    const totalGlobal = eventsList.reduce((acc, e) => {
+        const bd = computeFinancialBreakdown(e.basePrice || e.price || 0);
+        return acc + (isFullFinanceRole ? Number(e.price || bd.totalWithIva) : bd.subtotalWithFee);
+    }, 0);
 
     document.getElementById('emailModalTitle').textContent = 'Planning General para Coordinadores';
     document.getElementById('emailModalSubtitle').textContent = 'Envía este resumen a los coordinadores para solicitar confirmación';
@@ -1111,7 +1134,8 @@ window.executeWhatsAppSend = async (docId, rawPhone) => {
 
     const cleanPhone = (rawPhone || '').replace(/\D/g, '');
     const phoneWithCountry = cleanPhone.length === 10 ? '52' + cleanPhone : cleanPhone;
-    const baseShown = Number(ev.basePrice || ev.price || 0);
+    const bd = computeFinancialBreakdown(ev.basePrice || ev.price || 0);
+    const totalBaseFee = Number(ev.subtotalWithFee ?? bd.subtotalWithFee);
 
     const message =
 `Hola *${ev.contractorName}*, te comparto la planeaci\u00f3n aprobada para tu evento de *Est\u00e9e Lauder Companies*:\n\n` +
@@ -1121,7 +1145,7 @@ window.executeWhatsAppSend = async (docId, rawPhone) => {
 `\u{1F3EC} *Tienda:* ${ev.store}\n` +
 `${ev.eventType ? `\u{1F4DD} *Tipo de Evento:* ${ev.eventType}\n` : ''}` +
 `\u{1F4C5} *Fechas:* ${ev.dates}\n` +
-`\u{1F4B0} *Total Base:* $${baseShown.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN\n\n` +
+`\u{1F4B0} *Total Base + Fee (18%):* $${totalBaseFee.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN\n\n` +
 `\u{1F4CB} *Planeaci\u00f3n:*\n${ev.planDetails}\n\n` +
 `\u{26A0}\u{FE0F} *Importante:* Recuerda subir tus *tickets* en el portal *el mismo d\u00eda del evento o m\u00e1ximo 1 d\u00eda despu\u00e9s* para poder facturar.`;
 
@@ -1443,12 +1467,14 @@ window.exportExcelGeneral = () => {
         window.showToast('Tabla vacía', 'No hay eventos registrados para exportar.', 'warning');
         return;
     }
-    const headers = ['Folio', 'Marca', 'Cadena', 'Tienda', 'Centro_de_Cargo', 'Tipo_Evento', 'Fechas', 'Creado_Por', 'Base_MXN', 'Fee_18_MXN', 'IVA_16_MXN', 'Total_MXN', 'Counter_Manager', 'Tickets', 'Facturas', 'Val_Supervisor', 'Val_Admin_General'];
+    const headers = ['Folio', 'Marca', 'Cadena', 'Tienda', 'Centro_de_Cargo', 'Tipo_Evento', 'Fechas', 'Creado_Por', 'Base_MXN', 'Fee_18_MXN', 'Base_Mas_Fee_MXN', 'IVA_16_MXN', 'Total_Con_IVA_MXN', 'Counter_Manager', 'Tickets', 'Facturas', 'Val_Supervisor', 'Val_Admin_General'];
     const rows = eventsList.map(ev => {
         const base = Number(ev.basePrice || ev.price || 0);
         const bd = computeFinancialBreakdown(base);
         const fee = Number(ev.feeAmount ?? bd.feeAmount);
+        const subFee = Number(ev.subtotalWithFee ?? bd.subtotalWithFee);
         const iva = Number(ev.ivaAmount ?? bd.ivaAmount);
+        const total = Number(ev.price || bd.totalWithIva);
         return [
             ev.id,
             ev.brand,
@@ -1460,8 +1486,9 @@ window.exportExcelGeneral = () => {
             `"${(ev.supervisorName || '').replace(/"/g, '""')}"`,
             base.toFixed(2),
             fee.toFixed(2),
+            subFee.toFixed(2),
             iva.toFixed(2),
-            Number(ev.price || bd.totalAmount).toFixed(2),
+            total.toFixed(2),
             `"${(ev.contractorName || '').replace(/"/g, '""')}"`,
             getEventTickets(ev).length,
             getEventInvoices(ev).length,
@@ -1498,8 +1525,8 @@ function getLocalFallbackAnswer(questionText) {
     if (lower.includes('resumen')) {
         return `Actualmente hay <b>${eventsList.length} evento(s)</b> registrados, <b>${pendingInvoices.length}</b> por facturar y <b>${pendingConfirm.length}</b> pendientes de completar doble validación (Supervisor + Admin General).`;
     }
-    if (lower.includes('portal') || lower.includes('costco') || lower.includes('walmart') || lower.includes('chedraui') || lower.includes('casa ley')) {
-        return 'En el panel de <b>Ejecutivo</b> tienes acceso a los portales de facturación incluyendo <b>Costco, Walmart, Sam\'s Club, La Comer, Soriana, Liverpool, Palacio de Hierro, Chedraui y Casa Ley</b>.';
+    if (lower.includes('portal') || lower.includes('costco') || lower.includes('walmart') || lower.includes('chedraui') || lower.includes('casa ley') || lower.includes('city market')) {
+        return 'En el panel de <b>Ejecutivo</b> tienes acceso a los portales de facturación incluyendo <b>Costco, Walmart, Sam\'s Club, La Comer, City Market, Soriana, Liverpool, Palacio de Hierro, Sears, Chedraui, H-E-B y Casa Ley</b>.';
     }
     return 'Puedo ayudarte con el estado de eventos, candado de tickets, cálculo de Fee (18%) e IVA (16%), centros de cargo, machotes de correo o el flujo de tu perfil.';
 }
@@ -1509,12 +1536,13 @@ async function askGeminiAssistant(userQuestion) {
         return getLocalFallbackAnswer(userQuestion);
     }
 
-    const eventsSummary = eventsList.slice(0, 30).map(ev =>
-        `- ${ev.id} | Marca: ${ev.brand} | Cadena: ${ev.chain || ''} | Tienda: ${ev.store} | CeCo: ${ev.costCenter || ''} | Tipo: ${ev.eventType || ''} | Fechas: ${ev.dates} | Base: $${ev.basePrice || ev.price} | Total: $${ev.price} | Counter Mgr: ${ev.contractorName} | Tickets: ${getEventTickets(ev).length} | Facturas: ${getEventInvoices(ev).length} | Val. Sup: ${ev.supervisorConfirmed ? 'Sí' : 'No'} | Val. Admin: ${ev.adminConfirmed ? 'Sí' : 'No'}`
-    ).join('\n');
+    const eventsSummary = eventsList.slice(0, 30).map(ev => {
+        const bd = computeFinancialBreakdown(ev.basePrice || ev.price || 0);
+        return `- ${ev.id} | Marca: ${ev.brand} | Cadena: ${ev.chain || ''} | Tienda: ${ev.store} | CeCo: ${ev.costCenter || ''} | Tipo: ${ev.eventType || ''} | Fechas: ${ev.dates} | Base: $${bd.base.toFixed(2)} | Fee 18%: $${bd.feeAmount.toFixed(2)} | Base+Fee: $${bd.subtotalWithFee.toFixed(2)} | IVA 16%: $${bd.ivaAmount.toFixed(2)} | Total: $${bd.totalWithIva.toFixed(2)} | Counter Mgr: ${ev.contractorName} | Tickets: ${getEventTickets(ev).length} | Facturas: ${getEventInvoices(ev).length} | Val. Sup: ${ev.supervisorConfirmed ? 'Sí' : 'No'} | Val. Admin: ${ev.adminConfirmed ? 'Sí' : 'No'}`;
+    }).join('\n');
 
     const systemPrompt = `Eres el Asistente Operativo con IA del portal de Estée Lauder Companies (ELC).
-Perfiles: Supervisor (programa eventos con base, fee 18% e IVA 16%, calendario y da Vo.Bo.), Ejecutivo (manda WhatsApp, usa machotes de correo, factura en portales como Chedraui/Casa Ley y sube facturas), Counter Manager (sube tickets con candado de mismo día o +1 día, ve total base y deja comentarios) y Administrador General (audita centro de cargo, desglose completo con fee e IVA y da confirmación final).
+Perfiles: Supervisor (programa eventos con base + fee 18% sin IVA en su total, calendario y da Vo.Bo.), Ejecutivo (manda WhatsApp, usa machotes de correo, factura en portales y ve base + fee 18% + IVA 16%), Counter Manager (sube tickets con candado de mismo día o +1 día, ve base + fee 18% y deja comentarios) y Administrador General (audita centro de cargo, desglose completo con fee e IVA y da confirmación final).
 Perfil del usuario actual: ${currentUser.role}.
 Eventos actuales:
 ${eventsSummary || 'Sin eventos aún.'}
@@ -1605,7 +1633,10 @@ function renderSupervisorView() {
     const totalTickets = list.reduce((acc, e) => acc + getEventTickets(e).length, 0);
     const totalInvoices = list.reduce((acc, e) => acc + getEventInvoices(e).length, 0);
     const doubleValidated = list.filter(e => e.supervisorConfirmed && e.adminConfirmed).length;
-    const totalBudget = list.reduce((acc, e) => acc + (Number(e.price) || 0), 0);
+    const totalBasePlusFee = list.reduce((acc, e) => {
+        const bd = computeFinancialBreakdown(e.basePrice || e.price || 0);
+        return acc + Number(e.subtotalWithFee ?? bd.subtotalWithFee);
+    }, 0);
 
     const kpiTotal = document.getElementById('supKpiTotal');
     const kpiValidated = document.getElementById('supKpiValidated');
@@ -1615,7 +1646,7 @@ function renderSupervisorView() {
     if (kpiTotal) kpiTotal.textContent = list.length;
     if (kpiValidated) kpiValidated.textContent = doubleValidated;
     if (kpiTickets) kpiTickets.textContent = `${totalTickets} / ${totalInvoices}`;
-    if (kpiBudget) kpiBudget.textContent = '$' + totalBudget.toLocaleString('es-MX');
+    if (kpiBudget) kpiBudget.textContent = '$' + totalBasePlusFee.toLocaleString('es-MX', { minimumFractionDigits: 2 });
 
     const tbody = document.getElementById('supEventsTable');
     if (!tbody) return;
@@ -1632,6 +1663,7 @@ function renderSupervisorView() {
         const base = Number(ev.basePrice || ev.price || 0);
         const bd = computeFinancialBreakdown(base);
         const fee = Number(ev.feeAmount ?? bd.feeAmount);
+        const subFee = Number(ev.subtotalWithFee ?? bd.subtotalWithFee);
 
         const renderCompactDocColumn = (items, type, accent) => {
             const styles = accent === 'amber'
@@ -1705,7 +1737,7 @@ function renderSupervisorView() {
                     <span class="text-[10px] text-slate-400">WA1: ${ev.contractorPhone}${ev.contractorPhone2 ? ' \u2022 WA2: ' + ev.contractorPhone2 : ''}</span>
                 </td>
                 <td class="py-4 px-3 whitespace-nowrap">
-                    <span class="font-bold text-slate-900 block text-xs">$${Number(ev.price).toLocaleString('es-MX', { minimumFractionDigits: 2 })}</span>
+                    <span class="font-bold text-slate-900 block text-xs">$${subFee.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</span>
                     <span class="text-[10px] text-slate-400">Base: $${base.toFixed(2)} \u2022 Fee 18%: $${fee.toFixed(2)}</span>
                 </td>
                 <td class="py-4 px-3 min-w-[360px] max-w-[440px]">
@@ -1762,7 +1794,7 @@ function renderEjecutivoView() {
         const bd = computeFinancialBreakdown(base);
         const fee = Number(ev.feeAmount ?? bd.feeAmount);
         const iva = Number(ev.ivaAmount ?? bd.ivaAmount);
-        const total = Number(ev.price || bd.totalAmount);
+        const total = Number(ev.price || bd.totalWithIva);
 
         return `
             <div class="border border-slate-200 rounded-3xl p-5 bg-slate-50/50 hover:bg-white hover:shadow-md transition space-y-3">
@@ -1892,7 +1924,8 @@ function renderCounterView() {
     grid.innerHTML = list.map(ev => {
         const tickets = getEventTickets(ev);
         const lockInfo = getTicketLockStatus(ev);
-        const baseOnly = Number(ev.basePrice || ev.price || 0);
+        const bd = computeFinancialBreakdown(ev.basePrice || ev.price || 0);
+        const totalBaseFee = Number(ev.subtotalWithFee ?? bd.subtotalWithFee);
 
         return `
             <div class="border border-slate-200 rounded-3xl p-5 bg-slate-50/50 hover:bg-white hover:shadow-md transition space-y-3">
@@ -1909,9 +1942,10 @@ function renderCounterView() {
                         <p class="text-xs text-slate-500 mt-1"><i class="fa-regular fa-calendar mr-1"></i>${ev.dates}</p>
                     </div>
                     <div class="text-right">
-                        <span class="text-[10px] text-slate-400 block">Total Base</span>
-                        <span class="text-sm font-extrabold text-blue-700">$${baseOnly.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</span>
-                        <span class="text-[10px] text-slate-400 block mt-1">${ev.contractorName}</span>
+                        <span class="text-[10px] text-slate-400 block">Base + Fee (18%)</span>
+                        <span class="text-sm font-extrabold text-blue-700">$${totalBaseFee.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</span>
+                        <span class="text-[10px] text-slate-500 block">Base: $${bd.base.toFixed(2)} \u2022 Fee: $${bd.feeAmount.toFixed(2)}</span>
+                        <span class="text-[10px] text-slate-400 block mt-0.5">${ev.contractorName}</span>
                     </div>
                 </div>
 
@@ -1985,8 +2019,11 @@ function renderAdminGeneralView() {
     if (kpiTotal) kpiTotal.textContent = list.length;
     if (kpiPending) kpiPending.textContent = list.filter(e => !e.adminConfirmed).length;
     if (kpiConfirmed) kpiConfirmed.textContent = list.filter(e => e.adminConfirmed).length;
-    const totalBudget = list.reduce((acc, e) => acc + (Number(e.price) || 0), 0);
-    if (kpiBudget) kpiBudget.textContent = '$' + totalBudget.toLocaleString('es-MX');
+    const totalBudget = list.reduce((acc, e) => {
+        const bd = computeFinancialBreakdown(e.basePrice || e.price || 0);
+        return acc + Number(e.price || bd.totalWithIva);
+    }, 0);
+    if (kpiBudget) kpiBudget.textContent = '$' + totalBudget.toLocaleString('es-MX', { minimumFractionDigits: 2 });
 
     const grid = document.getElementById('adminGeneralGrid');
     if (!grid) return;
@@ -2004,7 +2041,7 @@ function renderAdminGeneralView() {
         const bd = computeFinancialBreakdown(base);
         const fee = Number(ev.feeAmount ?? bd.feeAmount);
         const iva = Number(ev.ivaAmount ?? bd.ivaAmount);
-        const total = Number(ev.price || bd.totalAmount);
+        const total = Number(ev.price || bd.totalWithIva);
 
         return `
             <div class="border ${ev.adminConfirmed ? 'border-emerald-200 bg-emerald-50/20' : 'border-slate-200 bg-white'} rounded-3xl p-5 shadow-sm hover:shadow-md transition space-y-3">
@@ -2067,7 +2104,7 @@ function renderAdminGeneralView() {
                                     </div>
                                 </div>
                             `).join('')
-                            : `<p class="text-[11px] text-slate-400 italic">Sin facturas</p>`}
+                            : `<p class="text-[11px] text-blue-700/70 italic">Sin facturas</p>`}
                     </div>
                 </div>
 
