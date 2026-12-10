@@ -1,827 +1,146 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Estée Lauder Companies • Portal Operativo de Eventos</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="./styles.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0b0908" />
+  <title>Portal Operativo — Acceso</title>
+  <link rel="stylesheet" href="styles.css" />
 </head>
-<body class="min-h-screen antialiased">
-
-    <div id="toastContainer" class="fixed top-3 right-3 sm:top-4 sm:right-4 z-[100] flex flex-col gap-2 pointer-events-auto"></div>
-
-    <!-- ========================================================= -->
-    <!-- PANTALLA DE AUTENTICACIÓN                                 -->
-    <!-- ========================================================= -->
-    <section id="authScreen" class="min-h-dvh flex items-center justify-center p-3 sm:p-4 bg-gradient-to-br from-[#050c1a] via-[#071126] to-[#0f2347]">
-        <div id="authContainer" class="auth-wrapper">
-            <!-- INICIAR SESIÓN -->
-            <div class="form-box sign-in-box flex flex-col justify-center md:px-10 md:py-8 bg-white">
-                <!-- Cabecera móvil con video animado -->
-                <div class="md:hidden mobile-hero-top login-video-stage">
-                    <video class="login-hero-video auth-intro-video" autoplay muted loop playsinline preload="auto">
-                        <source src="./video_1.mp4" type="video/mp4">
-                    </video>
-                    <div class="login-video-vignette"></div>
-
-                    <div class="relative z-10 flex items-center justify-between w-full">
-                        <span class="text-[9px] font-bold uppercase tracking-[0.2em] text-[#f3dca8]/95 px-2.5 py-1 rounded-full bg-black/40 border border-[#e6c38c]/35 backdrop-blur-sm">
-                            Portal Operativo
-                        </span>
-                        <button type="button" onclick="replayAuthVideo()" class="text-[10px] text-[#f3dca8] hover:text-white px-2.5 py-1 rounded-full bg-black/45 border border-white/15 backdrop-blur-sm flex items-center gap-1 transition" title="Repetir animación">
-                            <i class="fa-solid fa-rotate-right text-[9px]"></i>
-                            <span>Replay</span>
-                        </button>
-                    </div>
-
-                    <div class="relative z-10 my-auto pt-2 brand-emblem-reveal">
-                        <div class="brand-wordmark text-lg font-bold text-[#f3dca8] drop-shadow-[0_2px_14px_rgba(0,0,0,0.95)]">
-                            ESTĒE LAUDER
-                        </div>
-                        <p class="text-[10px] tracking-widest uppercase text-amber-100/85 mt-0.5">
-                            Eventos • Soportes • Facturación
-                        </p>
-                    </div>
-                </div>
-
-                <!-- Cuerpo del formulario -->
-                <div class="mobile-curve-sheet md:mt-0 md:rounded-none md:bg-none md:bg-transparent md:p-0 md:text-slate-900">
-                    <div class="mb-4 text-center md:text-left">
-                        <div class="hidden md:inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-blue-50 border border-blue-100 mb-2">
-                            <span class="w-1.5 h-1.5 rounded-full bg-blue-600"></span>
-                            <span class="text-[10px] font-extrabold uppercase tracking-[0.18em] text-blue-700">Estée Lauder Companies</span>
-                        </div>
-                        <h1 class="text-2xl font-extrabold text-white md:text-slate-900 tracking-tight">Iniciar Sesión</h1>
-                        <p class="text-xs text-blue-100/90 md:text-slate-500 mt-0.5">Accede al portal operativo de eventos y facturación</p>
-                    </div>
-
-                    <div id="loginAlert" class="hidden"></div>
-
-                    <form id="loginForm" class="space-y-3">
-                        <div>
-                            <label class="text-[11px] font-bold text-white/95 md:text-slate-700 block mb-1 pl-1 md:pl-0">Correo electrónico</label>
-                            <input id="loginUser" type="email" required placeholder="usuario@estee.com" class="mobile-pill-input md:auth-input">
-                        </div>
-                        <div>
-                            <label class="text-[11px] font-bold text-white/95 md:text-slate-700 block mb-1 pl-1 md:pl-0">Contraseña</label>
-                            <div class="relative">
-                                <input id="loginPass" type="password" required placeholder="••••••••" class="mobile-pill-input md:auth-input pr-10">
-                                <button type="button" onclick="togglePasswordVisibility('loginPass', this)" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-blue-600 text-xs transition">
-                                    <i class="fa-regular fa-eye"></i>
-                                </button>
-                            </div>
-                        </div>
-
-                        <div class="flex items-center justify-between px-1 md:px-0 pt-0.5">
-                            <label class="inline-flex items-center gap-1.5 text-[11px] text-white/90 md:text-slate-600 cursor-pointer select-none">
-                                <input type="checkbox" checked class="rounded border-white/50 text-blue-600 focus:ring-0">
-                                <span>Recordarme</span>
-                            </label>
-                            <button type="button" id="forgotPassBtn" class="text-[11px] font-semibold text-white md:text-blue-600 hover:underline">¿Olvidaste tu contraseña?</button>
-                        </div>
-
-                        <button type="submit" id="btnLoginSubmit" class="w-full py-3 rounded-full md:rounded-2xl bg-white hover:bg-slate-50 text-blue-700 md:bg-blue-600 md:hover:bg-blue-700 md:text-white font-extrabold text-xs tracking-wide shadow-lg shadow-slate-950/20 md:shadow-blue-600/25 transition mt-1">
-                            ENTRAR AL SISTEMA
-                        </button>
-                    </form>
-
-                    <div class="relative flex items-center justify-center my-3.5">
-                        <div class="border-t border-white/25 md:border-slate-200 w-full"></div>
-                        <span class="px-3 text-[10px] uppercase tracking-wider text-blue-100 md:text-slate-400 font-semibold whitespace-nowrap">o continúa con</span>
-                        <div class="border-t border-white/25 md:border-slate-200 w-full"></div>
-                    </div>
-
-                    <button type="button" id="btnGoogleLogin" class="w-full py-2.5 px-4 rounded-full md:rounded-2xl bg-[#071126] hover:bg-[#0f2347] md:bg-slate-50 md:hover:bg-slate-100 text-white md:text-slate-700 border border-white/15 md:border-slate-200 font-semibold text-xs flex items-center justify-center gap-2.5 shadow-md transition">
-                        <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" class="w-4 h-4 bg-white rounded-full p-0.5">
-                        <span>Continuar con Google</span>
-                    </button>
-
-                    <p class="text-[11px] text-blue-100 text-center mt-4 md:hidden">
-                        ¿No tienes cuenta?
-                        <button type="button" id="mobileGoRegisterBtn" class="text-white font-extrabold underline ml-0.5">Crear cuenta</button>
-                    </p>
-                </div>
-            </div>
-
-            <!-- REGISTRO -->
-            <div class="form-box sign-up-box flex flex-col justify-center md:px-10 md:py-6 bg-white overflow-y-auto">
-                <div class="md:hidden mobile-hero-top login-video-stage py-4 pb-10 min-h-[145px]">
-                    <video class="login-hero-video auth-intro-video" autoplay muted loop playsinline preload="auto">
-                        <source src="./video_1.mp4" type="video/mp4">
-                    </video>
-                    <div class="login-video-vignette"></div>
-                    <div class="relative z-10 flex items-center justify-between w-full">
-                        <span class="text-[9px] font-bold uppercase tracking-[0.2em] text-[#f3dca8]/95 px-2.5 py-0.5 rounded-full bg-black/40 border border-[#e6c38c]/35 backdrop-blur-sm">
-                            Registro
-                        </span>
-                        <button type="button" onclick="replayAuthVideo()" class="text-[10px] text-[#f3dca8] hover:text-white px-2 py-0.5 rounded-full bg-black/45 border border-white/15 backdrop-blur-sm flex items-center gap-1 transition" title="Repetir animación">
-                            <i class="fa-solid fa-rotate-right text-[9px]"></i>
-                            <span>Replay</span>
-                        </button>
-                    </div>
-                    <div class="relative z-10 my-auto brand-emblem-reveal">
-                        <span class="brand-wordmark text-sm font-bold text-[#f3dca8] block drop-shadow-[0_2px_10px_rgba(0,0,0,0.95)]">ESTĒE LAUDER</span>
-                        <p class="text-[11px] text-amber-100/85 mt-0.5">Registro de Acceso Operativo</p>
-                    </div>
-                </div>
-
-                <div class="mobile-curve-sheet md:mt-0 md:rounded-none md:bg-none md:bg-transparent md:p-0 md:text-slate-900">
-                    <div class="mb-3 text-center md:text-left">
-                        <div class="hidden md:inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-blue-50 border border-blue-100 mb-1.5">
-                            <span class="w-1.5 h-1.5 rounded-full bg-blue-600"></span>
-                            <span class="text-[10px] font-extrabold uppercase tracking-[0.18em] text-blue-700">Nuevo Acceso</span>
-                        </div>
-                        <h2 class="text-2xl font-extrabold text-white md:text-slate-900 tracking-tight">Crear Cuenta</h2>
-                        <p class="text-xs text-blue-100/90 md:text-slate-500">Selecciona tu perfil operativo en el sistema</p>
-                    </div>
-
-                    <div id="regAlert" class="hidden"></div>
-
-                    <form id="registerForm" class="space-y-2.5">
-                        <div>
-                            <label class="text-[11px] font-bold text-white/95 md:text-slate-700 block mb-1 pl-1 md:pl-0">Nombre completo</label>
-                            <input id="regName" type="text" required placeholder="Ej. Valeria Gómez" class="mobile-pill-input md:auth-input">
-                        </div>
-                        <div>
-                            <label class="text-[11px] font-bold text-white/95 md:text-slate-700 block mb-1 pl-1 md:pl-0">Correo electrónico</label>
-                            <input id="regEmail" type="email" required placeholder="correo@empresa.com" class="mobile-pill-input md:auth-input">
-                        </div>
-                        <div>
-                            <label class="text-[11px] font-bold text-white/95 md:text-slate-700 block mb-1 pl-1 md:pl-0">Contraseña</label>
-                            <div class="relative">
-                                <input id="regPass" type="password" required minlength="6" placeholder="Mínimo 6 caracteres" class="mobile-pill-input md:auth-input pr-10">
-                                <button type="button" onclick="togglePasswordVisibility('regPass', this)" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-blue-600 text-xs transition">
-                                    <i class="fa-regular fa-eye"></i>
-                                </button>
-                            </div>
-                        </div>
-                        <div>
-                            <label class="text-[11px] font-bold text-white/95 md:text-slate-700 block mb-1 pl-1 md:pl-0">Perfil / Rol Operativo</label>
-                            <select id="regRole" onchange="document.getElementById('adminCodeWrap').classList.toggle('hidden', this.value !== 'ADMIN_GENERAL')" class="mobile-pill-input md:auth-input font-semibold text-slate-800">
-                                <option value="SUPERVISOR">Supervisor</option>
-                                <option value="EJECUTIVO">Ejecutivo</option>
-                                <option value="COUNTER">Counter Manager</option>
-                                <option value="ADMIN_GENERAL">Administrador General</option>
-                            </select>
-                        </div>
-                        <div id="adminCodeWrap" class="hidden">
-                            <label class="text-[11px] font-bold text-white md:text-blue-900 block mb-1 pl-1 md:pl-0">Código de Autorización Admin</label>
-                            <input id="regAdminCode" type="password" placeholder="Código proporcionado por Admin" class="mobile-pill-input md:auth-input md:bg-blue-50/60 md:border-blue-200">
-                        </div>
-
-                        <button type="submit" id="btnRegSubmit" class="w-full py-2.5 rounded-full md:rounded-2xl bg-white hover:bg-slate-50 text-blue-700 md:bg-blue-600 md:hover:bg-blue-700 md:text-white font-extrabold text-xs shadow-lg transition mt-1">
-                            REGISTRAR Y ENTRAR
-                        </button>
-                    </form>
-
-                    <p class="text-[11px] text-blue-100 text-center mt-4 md:hidden">
-                        ¿Ya tienes cuenta?
-                        <button type="button" id="mobileGoLoginBtn" class="text-white font-extrabold underline ml-0.5">Inicia sesión</button>
-                    </p>
-                </div>
-            </div>
-
-            <!-- PANEL DESLIZANTE CON VIDEO ANIMADO (ESCRITORIO) -->
-            <div class="toggle-container login-video-stage">
-                <video class="login-hero-video auth-intro-video" autoplay muted loop playsinline preload="auto">
-                    <source src="./video_1.mp4" type="video/mp4">
-                </video>
-                <div class="login-video-vignette"></div>
-
-                <div class="toggle-panel-bg">
-                    <div class="toggle-side toggle-left relative z-10">
-                        <div class="w-full flex items-center justify-between">
-                            <span class="text-[10px] font-bold uppercase tracking-[0.22em] text-[#f3dca8]/95 px-3 py-1 rounded-full bg-black/40 border border-[#e6c38c]/35 backdrop-blur-sm">
-                                Estée Lauder Companies
-                            </span>
-                            <button type="button" onclick="replayAuthVideo()" class="w-8 h-8 rounded-full bg-black/45 hover:bg-black/70 border border-white/15 text-[#f3dca8] flex items-center justify-center text-xs backdrop-blur-sm transition" title="Repetir animación">
-                                <i class="fa-solid fa-rotate-right"></i>
-                            </button>
-                        </div>
-
-                        <div class="my-auto brand-emblem-reveal px-2">
-                            <div class="brand-wordmark text-xl font-bold text-[#f3dca8] drop-shadow-[0_3px_18px_rgba(0,0,0,0.95)] mb-2">
-                                ESTĒE LAUDER
-                            </div>
-                            <h3 class="text-xl font-extrabold text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)]">¿Ya tienes cuenta?</h3>
-                            <p class="text-xs text-amber-50/90 leading-relaxed mt-1.5 max-w-xs mx-auto drop-shadow-[0_1px_6px_rgba(0,0,0,0.85)]">
-                                Inicia sesión con tu correo registrado para gestionar eventos, tickets y facturación.
-                            </p>
-                        </div>
-
-                        <button type="button" id="loginToggleBtn" class="px-7 py-2.5 rounded-2xl bg-black/50 hover:bg-blue-600 text-white border border-[#e6c38c]/60 hover:border-blue-500 text-xs font-bold backdrop-blur-md shadow-lg transition">
-                            Iniciar Sesión
-                        </button>
-                    </div>
-
-                    <div class="toggle-side toggle-right relative z-10">
-                        <div class="w-full flex items-center justify-between">
-                            <span class="text-[10px] font-bold uppercase tracking-[0.22em] text-[#f3dca8]/95 px-3 py-1 rounded-full bg-black/40 border border-[#e6c38c]/35 backdrop-blur-sm">
-                                Portal Operativo
-                            </span>
-                            <button type="button" onclick="replayAuthVideo()" class="w-8 h-8 rounded-full bg-black/45 hover:bg-black/70 border border-white/15 text-[#f3dca8] flex items-center justify-center text-xs backdrop-blur-sm transition" title="Repetir animación">
-                                <i class="fa-solid fa-rotate-right"></i>
-                            </button>
-                        </div>
-
-                        <div class="my-auto brand-emblem-reveal px-2">
-                            <div class="brand-wordmark text-xl font-bold text-[#f3dca8] drop-shadow-[0_3px_18px_rgba(0,0,0,0.95)] mb-2">
-                                ESTĒE LAUDER
-                            </div>
-                            <h3 class="text-xl font-extrabold text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)]">¿Nuevo en el equipo?</h3>
-                            <p class="text-xs text-amber-50/90 leading-relaxed mt-1.5 max-w-xs mx-auto drop-shadow-[0_1px_6px_rgba(0,0,0,0.85)]">
-                                Crea tu cuenta como Supervisor, Ejecutivo, Counter Manager o Administrador General.
-                            </p>
-                        </div>
-
-                        <button type="button" id="registerToggleBtn" class="px-7 py-2.5 rounded-2xl bg-black/50 hover:bg-blue-600 text-white border border-[#e6c38c]/60 hover:border-blue-500 text-xs font-bold backdrop-blur-md shadow-lg transition">
-                            Crear Cuenta
-                        </button>
-                    </div>
-                </div>
-            </div>
+<body>
+  <!-- PANTALLA DE CARGA ANIMADA -->
+  <div id="splash-screen" class="splash-screen">
+    <video id="splash-video" class="splash-video" autoplay muted playsinline preload="auto">
+      <source src="gemini_generated_video_4861f8c2.mp4" type="video/mp4" />
+    </video>
+    <div class="splash-overlay">
+      <div class="progress-wrapper">
+        <div class="progress-track">
+          <div id="progress-fill" class="progress-fill"></div>
         </div>
+        <div class="progress-meta">
+          <span id="progress-label">Cargando portal...</span>
+          <span id="progress-percent">0%</span>
+        </div>
+      </div>
+      <button id="btn-skip-intro" class="btn-skip" type="button">Entrar al portal</button>
+    </div>
+  </div>
+
+  <!-- VISTA DE INICIO DE SESIÓN Y REGISTRO -->
+  <main id="auth-view" class="auth-layout hidden">
+    <section class="auth-visual">
+      <video class="auth-bg-video" autoplay muted loop playsinline>
+        <source src="gemini_generated_video_4861f8c2.mp4" type="video/mp4" />
+      </video>
+      <div class="auth-visual-caption">
+        <span class="brand-tag">ESTÉE LAUDER COMPANIES</span>
+        <h2>Gestión Operativa y Portal Corporativo</h2>
+        <p>Accede con tu correo y contraseña o usa tu cuenta de Google en un solo paso.</p>
+      </div>
     </section>
 
-    <!-- ========================================================= -->
-    <!-- APLICACIÓN PRINCIPAL                                      -->
-    <!-- ========================================================= -->
-    <div id="appShell" class="hidden min-h-dvh flex flex-col">
-
-        <header class="bg-slate-950 text-white sticky top-0 z-40 border-b border-white/10">
-            <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 sm:py-3.5 flex items-center justify-between gap-2">
-                <div class="flex items-center gap-2.5 min-w-0">
-                    <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-gradient-to-br from-blue-600 to-blue-800 flex items-center justify-center font-extrabold text-xs sm:text-sm shadow-lg shrink-0">
-                        ELC
-                    </div>
-                    <div class="min-w-0">
-                        <div class="flex items-center gap-1.5 sm:gap-2">
-                            <span class="font-extrabold text-xs sm:text-sm tracking-tight truncate">Estée Lauder Companies</span>
-                            <span id="headerRoleBadge" class="text-[9px] sm:text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-200 border border-blue-400/30 shrink-0">
-                                Supervisor
-                            </span>
-                        </div>
-                        <span class="text-[10px] sm:text-[11px] text-slate-400 block truncate">Hola, <strong id="activeUserLabel" class="text-slate-200">Usuario</strong></span>
-                    </div>
-                </div>
-
-                <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                    <button type="button" id="btnDesktopPush" onclick="requestDesktopNotifications()" class="w-9 h-9 sm:w-auto sm:px-3 sm:py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 text-xs font-semibold flex items-center justify-center sm:gap-1.5 transition" title="Alertas">
-                        <i class="fa-solid fa-desktop text-blue-300 text-xs"></i>
-                        <span id="btnDesktopPushLabel" class="hidden md:inline">Activar Alertas PC</span>
-                    </button>
-
-                    <button type="button" onclick="openNotifModal()" class="relative w-9 h-9 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 flex items-center justify-center transition" title="Notificaciones">
-                        <i class="fa-solid fa-bell text-xs"></i>
-                        <span id="notifBadge" class="hidden absolute -top-1 -right-1 w-4 h-4 rounded-full bg-red-500 text-white text-[9px] font-extrabold flex items-center justify-center">0</span>
-                    </button>
-
-                    <button type="button" onclick="logout()" class="w-9 h-9 sm:w-auto sm:px-3 sm:py-2 rounded-xl bg-red-500/15 hover:bg-red-500 text-red-200 hover:text-white border border-red-400/20 text-xs font-semibold flex items-center justify-center sm:gap-1.5 transition" title="Cerrar sesión">
-                        <i class="fa-solid fa-right-from-bracket text-xs"></i>
-                        <span class="hidden sm:inline">Salir</span>
-                    </button>
-                </div>
-            </div>
-        </header>
-
-        <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-5 sm:space-y-6 pb-24">
-
-            <!-- VISTA 1: SUPERVISOR -->
-            <div id="viewSupervisor" class="space-y-5 sm:space-y-6">
-                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-                    <div class="bg-white rounded-2xl sm:rounded-3xl p-3.5 sm:p-4 border border-slate-200/80 shadow-sm">
-                        <span class="text-[10px] sm:text-[11px] font-semibold text-slate-400 block">Eventos Programados</span>
-                        <span id="supKpiTotal" class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1 block">0</span>
-                    </div>
-                    <div class="bg-white rounded-2xl sm:rounded-3xl p-3.5 sm:p-4 border border-slate-200/80 shadow-sm">
-                        <span class="text-[10px] sm:text-[11px] font-semibold text-slate-400 block">Doble Validación OK</span>
-                        <span id="supKpiValidated" class="text-xl sm:text-2xl font-extrabold text-emerald-600 mt-1 block">0</span>
-                    </div>
-                    <div class="bg-white rounded-2xl sm:rounded-3xl p-3.5 sm:p-4 border border-slate-200/80 shadow-sm">
-                        <span class="text-[10px] sm:text-[11px] font-semibold text-slate-400 block">Tickets / Facturas</span>
-                        <span id="supKpiTickets" class="text-xl sm:text-2xl font-extrabold text-blue-600 mt-1 block">0 / 0</span>
-                    </div>
-                    <div class="bg-white rounded-2xl sm:rounded-3xl p-3.5 sm:p-4 border border-slate-200/80 shadow-sm">
-                        <span class="text-[10px] sm:text-[11px] font-semibold text-slate-400 block">Total Base + Fee (18%)</span>
-                        <span id="supKpiBudget" class="text-lg sm:text-2xl font-extrabold text-slate-900 mt-1 block truncate">$0</span>
-                    </div>
-                </div>
-
-                <div class="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-slate-200/80 shadow-sm space-y-4 sm:space-y-5">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div>
-                            <h2 class="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2">
-                                <i class="fa-solid fa-calendar-plus text-blue-600"></i>
-                                <span>Programar Nuevo Evento & Planeación</span>
-                            </h2>
-                            <p class="text-xs text-slate-500 mt-0.5">Calcula Costo Base + Fee (18%), asigna Centro de Cargo y administra el planning</p>
-                        </div>
-                        <div class="grid grid-cols-2 sm:flex items-center gap-2">
-                            <button type="button" onclick="openCoordinatorsPlanningModal()" class="px-3.5 py-2.5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition">
-                                <i class="fa-solid fa-briefcase"></i>
-                                <span>Planning</span>
-                            </button>
-                            <button type="button" onclick="exportExcelGeneral()" class="px-3.5 py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition">
-                                <i class="fa-solid fa-file-excel"></i>
-                                <span>Exportar Excel</span>
-                            </button>
-                        </div>
-                    </div>
-
-                    <form id="supervisorEventForm" class="space-y-3.5 sm:space-y-4">
-                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-                            <div>
-                                <label class="text-xs font-bold text-slate-700 block mb-1">Marca</label>
-                                <select id="supBrand" required class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-100/80 border border-slate-200 font-semibold text-slate-800 focus:outline-none focus:border-blue-600">
-                                    <option value="Estée Lauder">Estée Lauder</option>
-                                    <option value="Estée Lauder MKT">Estée Lauder MKT</option>
-                                    <option value="Clinique">Clinique</option>
-                                    <option value="MAC Cosmetics">MAC Cosmetics</option>
-                                    <option value="La Mer">La Mer</option>
-                                    <option value="Bobbi Brown">Bobbi Brown</option>
-                                    <option value="Jo Malone London">Jo Malone London</option>
-                                    <option value="Tom Ford Beauty">Tom Ford Beauty</option>
-                                    <option value="Aveda">Aveda</option>
-                                    <option value="Origins">Origins</option>
-                                </select>
-                            </div>
-                            <div>
-                                <label class="text-xs font-bold text-slate-700 block mb-1">Cadena</label>
-                                <input id="supChain" type="text" required placeholder="Ej. Liverpool / Sears / City Club / HEB" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-100/80 border border-slate-200 focus:outline-none focus:border-blue-600">
-                            </div>
-                            <div>
-                                <label class="text-xs font-bold text-slate-700 block mb-1">Tienda / Sucursal</label>
-                                <input id="supStore" type="text" required placeholder="Ej. Toreo / Satélite / Ecatepec" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-100/80 border border-slate-200 focus:outline-none focus:border-blue-600">
-                            </div>
-                            <div>
-                                <label class="text-xs font-bold text-slate-700 block mb-1">Fecha Inicio</label>
-                                <input id="supDateStart" type="date" required class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-100/80 border border-slate-200 focus:outline-none focus:border-blue-600">
-                            </div>
-                            <div>
-                                <label class="text-xs font-bold text-slate-700 block mb-1">Fecha Fin</label>
-                                <input id="supDateEnd" type="date" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-100/80 border border-slate-200 focus:outline-none focus:border-blue-600">
-                            </div>
-                        </div>
-
-                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                            <div>
-                                <label class="text-xs font-bold text-slate-700 block mb-1">Costo Base (MXN)</label>
-                                <input id="supBasePrice" type="number" step="0.01" min="0" required oninput="recalculateSupBudget()" placeholder="Ej. 10000" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-100/80 border border-slate-200 focus:outline-none focus:border-blue-600">
-                            </div>
-                            <div>
-                                <label class="text-xs font-bold text-slate-700 block mb-1">Counter Manager (Nombre)</label>
-                                <input id="supContractorName" type="text" required placeholder="Ej. Valeria Gómez" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-100/80 border border-slate-200 focus:outline-none focus:border-blue-600">
-                            </div>
-                            <div>
-                                <label class="text-xs font-bold text-slate-700 block mb-1">WhatsApp 1 (Principal)</label>
-                                <input id="supContractorPhone" type="tel" required placeholder="5512345678" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-100/80 border border-slate-200 focus:outline-none focus:border-blue-600">
-                            </div>
-                            <div>
-                                <label class="text-xs font-bold text-slate-700 block mb-1">WhatsApp 2 (Opcional)</label>
-                                <input id="supContractorPhone2" type="tel" placeholder="5587654321" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-100/80 border border-slate-200 focus:outline-none focus:border-blue-600">
-                            </div>
-                        </div>
-
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                            <div>
-                                <label class="text-xs font-bold text-slate-700 block mb-1">Centro de Cargo</label>
-                                <input id="supCostCenter" type="text" required placeholder="Ej. CC-4021 / Marketing EL" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-100/80 border border-slate-200 focus:outline-none focus:border-blue-600">
-                            </div>
-                            <div>
-                                <label class="text-xs font-bold text-slate-700 block mb-1">Tipo de Evento</label>
-                                <input id="supEventType" list="eventTypesList" type="text" required placeholder="Ej. Lanzamiento / Activación / Masterclass" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-100/80 border border-slate-200 focus:outline-none focus:border-blue-600">
-                                <datalist id="eventTypesList">
-                                    <option value="Activación en Punto de Venta">
-                                    <option value="Lanzamiento de Producto">
-                                    <option value="Masterclass / Evento VIP">
-                                    <option value="Temporada / Venta Nocturna">
-                                    <option value="Sampling / Demostración">
-                                </datalist>
-                            </div>
-                            <div>
-                                <label class="text-xs font-bold text-slate-700 block mb-1">Correo Coordinador / Planning (Opcional)</label>
-                                <input id="supCoordinatorEmail" type="email" placeholder="coordinador@esteelauder.com" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-100/80 border border-slate-200 focus:outline-none focus:border-blue-600">
-                            </div>
-                        </div>
-
-                        <div class="rounded-2xl bg-slate-50 border border-slate-200/80 px-3.5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
-                            <div class="flex items-center gap-2 text-slate-600">
-                                <i class="fa-solid fa-calculator text-blue-600"></i>
-                                <span class="font-semibold">Vista Supervisor: Costo Base + Fee (18%)</span>
-                            </div>
-                            <div class="flex flex-wrap items-center gap-3 sm:gap-4">
-                                <span>Base: <strong id="calcBase" class="text-slate-900">$0.00</strong></span>
-                                <span>Fee (18%): <strong id="calcFee" class="text-amber-600">$0.00</strong></span>
-                                <span class="px-3.5 py-1.5 rounded-full bg-blue-600 text-white font-extrabold">
-                                    Total Base + Fee: <span id="calcTotal">$0.00</span>
-                                </span>
-                            </div>
-                        </div>
-
-                        <div>
-                            <label class="text-xs font-bold text-slate-700 block mb-1">Detalles de Planeación / Conceptos</label>
-                            <textarea id="supPlanDetails" rows="3" required placeholder="Indica actividades, materiales a comprar y observaciones..." class="w-full px-4 py-3 rounded-2xl bg-slate-100/80 border border-slate-200 focus:outline-none focus:border-blue-600"></textarea>
-                        </div>
-
-                        <div class="flex flex-col sm:flex-row justify-end gap-2.5 pt-1">
-                            <button type="button" onclick="openDraftEventEmailModal()" class="w-full sm:w-auto px-4 py-3 sm:py-2.5 rounded-2xl border border-blue-200 bg-blue-50/70 hover:bg-blue-100 text-blue-700 text-xs font-bold flex items-center justify-center gap-2 transition">
-                                <i class="fa-solid fa-envelope-open-text"></i>
-                                <span>Enviar / Ver Planning</span>
-                            </button>
-                            <button type="submit" id="btnSaveSupEvent" class="w-full sm:w-auto px-5 py-3 sm:py-2.5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-lg shadow-blue-600/20 transition">
-                                <i class="fa-solid fa-calendar-check"></i>
-                                <span>Guardar y Programar en Calendario</span>
-                            </button>
-                        </div>
-                    </form>
-                </div>
-
-                <div class="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-slate-200/80 shadow-sm space-y-4">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <h3 class="text-base font-extrabold text-slate-900">Control General de Eventos y Soportes</h3>
-                        <select id="supFilterBrand" onchange="renderAllViews()" class="w-full sm:w-auto px-3.5 py-2 rounded-2xl bg-slate-100 border border-slate-200 font-semibold text-slate-700">
-                            <option value="ALL">Todas las Marcas</option>
-                            <option value="Estée Lauder">Estée Lauder</option>
-                            <option value="Estée Lauder MKT">Estée Lauder MKT</option>
-                            <option value="Clinique">Clinique</option>
-                            <option value="MAC Cosmetics">MAC Cosmetics</option>
-                            <option value="La Mer">La Mer</option>
-                            <option value="Bobbi Brown">Bobbi Brown</option>
-                            <option value="Jo Malone London">Jo Malone London</option>
-                            <option value="Tom Ford Beauty">Tom Ford Beauty</option>
-                            <option value="Aveda">Aveda</option>
-                            <option value="Origins">Origins</option>
-                        </select>
-                    </div>
-
-                    <div class="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
-                        <table class="w-full min-w-[760px] text-left border-collapse">
-                            <thead>
-                                <tr class="border-b border-slate-200 text-[11px] font-bold uppercase text-slate-400">
-                                    <th class="py-3 px-3">Folio / Marca</th>
-                                    <th class="py-3 px-3">Cadena / Tienda / CeCo</th>
-                                    <th class="py-3 px-3">Counter Manager</th>
-                                    <th class="py-3 px-3">Base + Fee (18%)</th>
-                                    <th class="py-3 px-3">Tickets y Facturas</th>
-                                    <th class="py-3 px-3">Validaciones</th>
-                                    <th class="py-3 px-3 text-right">Acciones</th>
-                                </tr>
-                            </thead>
-                            <tbody id="supEventsTable" class="divide-y divide-slate-100 text-xs"></tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-
-            <!-- VISTA 2: EJECUTIVO -->
-            <div id="viewEjecutivo" class="hidden space-y-5 sm:space-y-6">
-                <div class="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-slate-200/80 shadow-sm space-y-4">
-                    <div>
-                        <h2 class="text-base font-extrabold text-slate-900">Portales Directos de Facturación</h2>
-                        <p class="text-xs text-slate-500">Acceso rápido a portales de autoservicio para emitir facturas de tickets</p>
-                    </div>
-
-                    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5 sm:gap-3">
-                        <a href="https://www3.costco.com.mx/facturacion" target="_blank" rel="noopener" class="p-3 rounded-2xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/40 flex flex-col items-center justify-center text-center gap-1.5 transition">
-                            <img src="https://upload.wikimedia.org/wikipedia/commons/5/59/Costco_Wholesale_logo_2010-10-26.svg" alt="Costco" class="portal-logo">
-                            <span class="text-[10px] font-semibold text-slate-500">Facturar <i class="fa-solid fa-arrow-up-right-from-square ml-0.5"></i></span>
-                        </a>
-                        <a href="https://facturacion.walmartmexico.com.mx/" target="_blank" rel="noopener" class="p-3 rounded-2xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/40 flex flex-col items-center justify-center text-center gap-1.5 transition">
-                            <img src="https://upload.wikimedia.org/wikipedia/commons/c/ca/Walmart_logo.svg" alt="Walmart" class="portal-logo">
-                            <span class="text-[10px] font-semibold text-slate-500">Facturar <i class="fa-solid fa-arrow-up-right-from-square ml-0.5"></i></span>
-                        </a>
-                        <a href="https://facturacion.walmartmexico.com.mx/" target="_blank" rel="noopener" class="p-3 rounded-2xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/40 flex flex-col items-center justify-center text-center gap-1.5 transition">
-                            <span class="text-xs font-extrabold text-blue-700">Sam's Club</span>
-                            <span class="text-[10px] font-semibold text-slate-500">Facturar <i class="fa-solid fa-arrow-up-right-from-square ml-0.5"></i></span>
-                        </a>
-                        <a href="https://www.lacomer.com.mx/emision-cfdiwebangular/#/lacomer" target="_blank" rel="noopener" class="p-3 rounded-2xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/40 flex flex-col items-center justify-center text-center gap-1.5 transition">
-                            <span class="text-xs font-extrabold text-blue-700">La Comer</span>
-                            <span class="text-[10px] font-semibold text-slate-500">Facturar <i class="fa-solid fa-arrow-up-right-from-square ml-0.5"></i></span>
-                        </a>
-                        <a href="https://www.lacomer.com.mx/emision-cfdiwebangular/#/lacomer" target="_blank" rel="noopener" class="p-3 rounded-2xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/40 flex flex-col items-center justify-center text-center gap-1.5 transition">
-                            <span class="text-xs font-extrabold text-slate-800">City Market</span>
-                            <span class="text-[10px] font-semibold text-slate-500">Facturar <i class="fa-solid fa-arrow-up-right-from-square ml-0.5"></i></span>
-                        </a>
-                        <a href="https://www.masfacturaweb.com.mx/chedraui/chedraui_mfw.aspx" target="_blank" rel="noopener" class="p-3 rounded-2xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/40 flex flex-col items-center justify-center text-center gap-1.5 transition">
-                            <span class="text-xs font-extrabold text-blue-700">Chedraui</span>
-                            <span class="text-[10px] font-semibold text-slate-500">Facturar <i class="fa-solid fa-arrow-up-right-from-square ml-0.5"></i></span>
-                        </a>
-                        <a href="https://facturacion.heb.com.mx/cli/invoice-create/" target="_blank" rel="noopener" class="p-3 rounded-2xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/40 flex flex-col items-center justify-center text-center gap-1.5 transition">
-                            <img src="https://upload.wikimedia.org/wikipedia/commons/e/e7/H-E-B_logo.svg" alt="H-E-B" class="portal-logo">
-                            <span class="text-[10px] font-semibold text-slate-500">Facturar <i class="fa-solid fa-arrow-up-right-from-square ml-0.5"></i></span>
-                        </a>
-                        <a href="https://aplicaciones.casaley.com.mx/facturacionelectronica/CapturaFacturacion.aspx?AspxAutoDetectCookieSupport=1" target="_blank" rel="noopener" class="p-3 rounded-2xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/40 flex flex-col items-center justify-center text-center gap-1.5 transition">
-                            <span class="text-xs font-extrabold text-slate-800">Casa Ley</span>
-                            <span class="text-[10px] font-semibold text-slate-500">Facturar <i class="fa-solid fa-arrow-up-right-from-square ml-0.5"></i></span>
-                        </a>
-                        <a href="https://www.soriana.com/facturacion.html" target="_blank" rel="noopener" class="p-3 rounded-2xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/40 flex flex-col items-center justify-center text-center gap-1.5 transition">
-                            <span class="text-xs font-extrabold text-blue-700">Soriana</span>
-                            <span class="text-[10px] font-semibold text-slate-500">Facturar <i class="fa-solid fa-arrow-up-right-from-square ml-0.5"></i></span>
-                        </a>
-                        <a href="https://facturacion.liverpool.com.mx/" target="_blank" rel="noopener" class="p-3 rounded-2xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/40 flex flex-col items-center justify-center text-center gap-1.5 transition">
-                            <span class="text-xs font-extrabold text-slate-800">Liverpool</span>
-                            <span class="text-[10px] font-semibold text-slate-500">Facturar <i class="fa-solid fa-arrow-up-right-from-square ml-0.5"></i></span>
-                        </a>
-                        <a href="https://www.elpalaciodehierro.com/facturacion" target="_blank" rel="noopener" class="p-3 rounded-2xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/40 flex flex-col items-center justify-center text-center gap-1.5 transition">
-                            <span class="text-xs font-extrabold text-slate-800">Palacio de Hierro</span>
-                            <span class="text-[10px] font-semibold text-slate-500">Facturar <i class="fa-solid fa-arrow-up-right-from-square ml-0.5"></i></span>
-                        </a>
-                        <a href="https://www.sears.com.mx/facturacion/" target="_blank" rel="noopener" class="p-3 rounded-2xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/40 flex flex-col items-center justify-center text-center gap-1.5 transition">
-                            <img src="https://upload.wikimedia.org/wikipedia/commons/3/3c/Sears_logo_2010.svg" alt="Sears" class="portal-logo">
-                            <span class="text-[10px] font-semibold text-slate-500">Facturar <i class="fa-solid fa-arrow-up-right-from-square ml-0.5"></i></span>
-                        </a>
-                    </div>
-                </div>
-
-                <div class="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-slate-200/80 shadow-sm space-y-4">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div>
-                            <h2 class="text-base font-extrabold text-slate-900">Eventos en Ejecución y Facturación</h2>
-                            <p class="text-xs text-slate-500">Desglose con Costo Base + Fee (18%) + IVA (16%)</p>
-                        </div>
-                        <select id="ejFilterBrand" onchange="renderAllViews()" class="w-full sm:w-auto px-3.5 py-2 rounded-2xl bg-slate-100 border border-slate-200 font-semibold text-slate-700">
-                            <option value="ALL">Todas las Marcas</option>
-                            <option value="Estée Lauder">Estée Lauder</option>
-                            <option value="Estée Lauder MKT">Estée Lauder MKT</option>
-                            <option value="Clinique">Clinique</option>
-                            <option value="MAC Cosmetics">MAC Cosmetics</option>
-                            <option value="La Mer">La Mer</option>
-                            <option value="Bobbi Brown">Bobbi Brown</option>
-                            <option value="Jo Malone London">Jo Malone London</option>
-                            <option value="Tom Ford Beauty">Tom Ford Beauty</option>
-                            <option value="Aveda">Aveda</option>
-                            <option value="Origins">Origins</option>
-                        </select>
-                    </div>
-
-                    <div id="ejecutivoEventsGrid" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
-                </div>
-            </div>
-
-            <!-- VISTA 3: COUNTER MANAGER -->
-            <div id="viewCounter" class="hidden space-y-5 sm:space-y-6">
-                <div class="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-slate-200/80 shadow-sm space-y-4">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div>
-                            <h2 class="text-base font-extrabold text-slate-900">Mis Eventos Asignados & Carga de Tickets</h2>
-                            <p class="text-xs text-slate-500">Visualiza Costo Base + Fee (18%), sube tus comprobantes y agrega comentarios</p>
-                        </div>
-                        <select id="conFilterBrand" onchange="renderAllViews()" class="w-full sm:w-auto px-3.5 py-2 rounded-2xl bg-slate-100 border border-slate-200 font-semibold text-slate-700">
-                            <option value="ALL">Todas las Marcas</option>
-                            <option value="Estée Lauder">Estée Lauder</option>
-                            <option value="Estée Lauder MKT">Estée Lauder MKT</option>
-                            <option value="Clinique">Clinique</option>
-                            <option value="MAC Cosmetics">MAC Cosmetics</option>
-                            <option value="La Mer">La Mer</option>
-                            <option value="Bobbi Brown">Bobbi Brown</option>
-                            <option value="Jo Malone London">Jo Malone London</option>
-                            <option value="Tom Ford Beauty">Tom Ford Beauty</option>
-                            <option value="Aveda">Aveda</option>
-                            <option value="Origins">Origins</option>
-                        </select>
-                    </div>
-
-                    <div id="counterEventsGrid" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
-                </div>
-            </div>
-
-            <!-- VISTA 4: ADMINISTRADOR GENERAL -->
-            <div id="viewAdminGeneral" class="hidden space-y-5 sm:space-y-6">
-                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-                    <div class="bg-white rounded-2xl sm:rounded-3xl p-3.5 sm:p-4 border border-slate-200/80 shadow-sm">
-                        <span class="text-[10px] sm:text-[11px] font-semibold text-slate-400 block">Total Folios</span>
-                        <span id="admKpiTotal" class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1 block">0</span>
-                    </div>
-                    <div class="bg-white rounded-2xl sm:rounded-3xl p-3.5 sm:p-4 border border-slate-200/80 shadow-sm">
-                        <span class="text-[10px] sm:text-[11px] font-semibold text-slate-400 block">Pendientes Confirmar</span>
-                        <span id="admKpiPending" class="text-xl sm:text-2xl font-extrabold text-amber-600 mt-1 block">0</span>
-                    </div>
-                    <div class="bg-white rounded-2xl sm:rounded-3xl p-3.5 sm:p-4 border border-slate-200/80 shadow-sm">
-                        <span class="text-[10px] sm:text-[11px] font-semibold text-slate-400 block">Confirmados Final</span>
-                        <span id="admKpiConfirmed" class="text-xl sm:text-2xl font-extrabold text-emerald-600 mt-1 block">0</span>
-                    </div>
-                    <div class="bg-white rounded-2xl sm:rounded-3xl p-3.5 sm:p-4 border border-slate-200/80 shadow-sm">
-                        <span class="text-[10px] sm:text-[11px] font-semibold text-slate-400 block">Monto Total (Base + Fee + IVA)</span>
-                        <span id="admKpiBudget" class="text-lg sm:text-2xl font-extrabold text-slate-900 mt-1 block truncate">$0</span>
-                    </div>
-                </div>
-
-                <div class="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-slate-200/80 shadow-sm space-y-4">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div>
-                            <h2 class="text-base font-extrabold text-slate-900">Auditoría y Confirmación Final (Base + Fee 18% + IVA 16%)</h2>
-                            <p class="text-xs text-slate-500">Verifica Centro de Cargo, Base, Fee, IVA, Tickets y Facturas antes de otorgar el Vo.Bo. final</p>
-                        </div>
-                        <div class="flex items-center gap-2">
-                            <button type="button" onclick="exportExcelGeneral()" class="px-3.5 py-2 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5 transition shrink-0">
-                                <i class="fa-solid fa-file-excel"></i>
-                                <span>Excel</span>
-                            </button>
-                            <select id="admFilterBrand" onchange="renderAllViews()" class="flex-1 sm:flex-initial px-3.5 py-2 rounded-2xl bg-slate-100 border border-slate-200 font-semibold text-slate-700">
-                                <option value="ALL">Todas las Marcas</option>
-                                <option value="Estée Lauder">Estée Lauder</option>
-                                <option value="Estée Lauder MKT">Estée Lauder MKT</option>
-                                <option value="Clinique">Clinique</option>
-                                <option value="MAC Cosmetics">MAC Cosmetics</option>
-                                <option value="La Mer">La Mer</option>
-                                <option value="Bobbi Brown">Bobbi Brown</option>
-                                <option value="Jo Malone London">Jo Malone London</option>
-                                <option value="Tom Ford Beauty">Tom Ford Beauty</option>
-                                <option value="Aveda">Aveda</option>
-                                <option value="Origins">Origins</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <div id="adminGeneralGrid" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
-                </div>
-            </div>
-        </main>
-
-        <!-- BOTÓN FLOTANTE Y VENTANA DEL ASISTENTE IA -->
-        <button type="button" onclick="document.getElementById('aiBotModal').classList.toggle('hidden')" class="fixed bottom-4 right-4 sm:bottom-5 sm:right-5 z-40 px-3.5 py-3 sm:px-4 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-2 shadow-2xl shadow-blue-600/30 transition">
-            <i class="fa-solid fa-sparkles"></i>
-            <span>Asistente IA</span>
-        </button>
-
-        <div id="aiBotModal" class="hidden fixed bottom-20 right-3 left-3 sm:left-auto sm:right-5 z-50 bg-white rounded-3xl max-w-sm sm:w-full ml-auto p-4 shadow-2xl border border-slate-200 flex flex-col h-[68dvh] max-h-[460px]">
-            <div class="flex items-center justify-between pb-2.5 border-b border-slate-100">
-                <div class="flex items-center gap-2">
-                    <div class="w-8 h-8 rounded-xl bg-blue-600 text-white flex items-center justify-center text-xs"><i class="fa-solid fa-sparkles"></i></div>
-                    <div>
-                        <h3 class="text-xs font-extrabold text-slate-900">Asistente Operativo ELC</h3>
-                        <span class="text-[10px] text-slate-400 block">Consultas rápidas sobre eventos y flujos</span>
-                    </div>
-                </div>
-                <button type="button" onclick="document.getElementById('aiBotModal').classList.add('hidden')" class="w-7 h-7 rounded-lg text-slate-400 hover:text-slate-700 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
-            </div>
-            <div id="botMessagesArea" class="flex-1 overflow-y-auto py-3 flex flex-col gap-2">
-                <div class="bot-msg-ai">Hola, ¿en qué puedo ayudarte hoy? Puedes preguntarme por eventos pendientes de facturar, el candado de tickets o un resumen general.</div>
-            </div>
-            <div class="flex flex-wrap gap-1.5 pb-2">
-                <button type="button" onclick="askBot('Dame un resumen general')" class="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-[10px] font-semibold text-slate-700">Resumen general</button>
-                <button type="button" onclick="askBot('¿Qué eventos están pendientes de factura?')" class="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-[10px] font-semibold text-slate-700">Pendientes de factura</button>
-                <button type="button" onclick="askBot('¿Cómo funciona el candado de tickets?')" class="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-[10px] font-semibold text-slate-700">Candado de tickets</button>
-            </div>
-            <form id="botChatForm" class="flex gap-2 pt-2 border-t border-slate-100">
-                <input id="botUserInput" type="text" placeholder="Escribe tu consulta..." class="flex-1 px-3 py-2 rounded-xl bg-slate-100 focus:outline-none">
-                <button type="submit" id="botSendBtn" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold"><i class="fa-solid fa-paper-plane"></i></button>
-            </form>
+    <section class="auth-panel">
+      <div class="auth-card">
+        <div class="auth-header">
+          <h1 id="auth-title">Iniciar Sesión</h1>
+          <p id="auth-subtitle">Ingresa tus credenciales para acceder al sistema.</p>
         </div>
-    </div>
 
-    <!-- ========================================================= -->
-    <!-- MODALES                                                   -->
-    <!-- ========================================================= -->
-    <div id="uploadModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
-        <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl space-y-4 max-h-[90dvh] overflow-y-auto">
-            <div class="flex items-start justify-between gap-2">
-                <div>
-                    <h3 id="uploadModalTitle" class="text-base font-extrabold text-slate-900">Subir Archivos</h3>
-                    <p id="uploadModalSubtitle" class="text-xs text-slate-500 mt-0.5"></p>
-                </div>
-                <button type="button" onclick="closeUploadModal()" class="text-slate-400 hover:text-slate-700 p-1"><i class="fa-solid fa-xmark"></i></button>
-            </div>
-            <form id="uploadForm" class="space-y-3">
-                <div>
-                    <label class="text-xs font-bold text-slate-700 block mb-1">Concepto / Referencia</label>
-                    <input id="uploadRefInput" type="text" required class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-100 border border-slate-200 focus:outline-none focus:border-blue-600">
-                </div>
-                <div>
-                    <label class="text-xs font-bold text-slate-700 block mb-1">Archivos (Imágenes, PDF o XML)</label>
-                    <input id="uploadFileInput" type="file" multiple required accept="image/*,.pdf,.xml" onchange="updateSelectedFilesPreview(this)" class="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
-                    <span id="selectedFilesCount" class="text-[11px] text-slate-400 block mt-1.5">Ningún archivo seleccionado aún</span>
-                </div>
-                <div class="flex justify-end gap-2 pt-2">
-                    <button type="button" onclick="closeUploadModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-600 text-xs font-bold">Cancelar</button>
-                    <button type="submit" id="btnConfirmUpload" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1.5">
-                        <i class="fa-solid fa-upload"></i><span>Agregar Archivos</span>
-                    </button>
-                </div>
-            </form>
+        <div class="auth-tabs" role="tablist">
+          <button id="tab-login" class="tab-btn active" type="button">Iniciar Sesión</button>
+          <button id="tab-register" class="tab-btn" type="button">Crear Cuenta</button>
         </div>
-    </div>
 
-    <div id="previewModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
-        <div class="bg-white rounded-3xl max-w-4xl w-full p-4 sm:p-5 shadow-2xl space-y-4 max-h-[90dvh] overflow-y-auto">
-            <div class="flex items-center justify-between gap-2">
-                <div class="min-w-0">
-                    <span id="previewBadge" class="text-[10px] font-bold uppercase text-blue-600 block"></span>
-                    <h3 id="previewTitle" class="text-xs sm:text-sm font-extrabold text-slate-900 truncate"></h3>
-                </div>
-                <div class="flex items-center gap-2 shrink-0">
-                    <button type="button" id="previewDownloadBtn" class="px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1.5">
-                        <i class="fa-solid fa-download"></i><span class="hidden sm:inline">Descargar</span>
-                    </button>
-                    <button type="button" onclick="closePreviewModal()" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center">
-                        <i class="fa-solid fa-xmark"></i>
-                    </button>
-                </div>
-            </div>
-            <div id="previewContentArea" class="flex items-center justify-center bg-slate-100 rounded-2xl p-3 sm:p-4 min-h-[240px]"></div>
+        <!-- INICIAR SESIÓN -->
+        <form id="form-login" class="auth-form">
+          <div class="form-group">
+            <label for="login-email">Correo electrónico</label>
+            <input type="email" id="login-email" placeholder="nombre@empresa.com" required />
+          </div>
+
+          <div class="form-group">
+            <label for="login-password">Contraseña</label>
+            <input type="password" id="login-password" placeholder="••••••••" required />
+          </div>
+
+          <button type="submit" id="btn-login-submit" class="btn-gold">Iniciar Sesión</button>
+
+          <div class="divider"><span>o continúa con</span></div>
+
+          <button type="button" id="btn-google-login" class="btn-google">
+            <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+              <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+              <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+              <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+              <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+            </svg>
+            <span>Continuar con Google</span>
+          </button>
+        </form>
+
+        <!-- REGISTRO DE USUARIO -->
+        <form id="form-register" class="auth-form hidden">
+          <div class="form-group">
+            <label for="reg-name">Nombre completo</label>
+            <input type="text" id="reg-name" placeholder="Ej. Angel Delgado" required />
+          </div>
+
+          <div class="form-group">
+            <label for="reg-email">Correo electrónico</label>
+            <input type="email" id="reg-email" placeholder="nombre@empresa.com" required />
+          </div>
+
+          <div class="form-group">
+            <label for="reg-password">Contraseña (mínimo 6 caracteres)</label>
+            <input type="password" id="reg-password" placeholder="••••••••" minlength="6" required />
+          </div>
+
+          <button type="submit" id="btn-register-submit" class="btn-gold">Registrar cuenta</button>
+
+          <div class="divider"><span>o regístrate rápido con</span></div>
+
+          <button type="button" id="btn-google-register" class="btn-google">
+            <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+              <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+              <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+              <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+              <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+            </svg>
+            <span>Registrarse con Google</span>
+          </button>
+        </form>
+
+        <p id="auth-message" class="auth-message" aria-live="polite"></p>
+      </div>
+    </section>
+  </main>
+
+  <!-- PANEL PRINCIPAL POST-LOGIN -->
+  <section id="dashboard-view" class="dashboard-layout hidden">
+    <header class="topbar">
+      <div class="topbar-brand">
+        <span class="brand-dot"></span>
+        <h1>Portal Operativo</h1>
+      </div>
+      <div class="topbar-user">
+        <img id="user-avatar" class="user-avatar hidden" alt="Foto de perfil" />
+        <div class="user-meta">
+          <span id="user-name-display" class="user-name">Usuario</span>
+          <span id="user-role-display" class="user-role">Rol: usuario</span>
         </div>
-    </div>
+        <button id="btn-logout" class="btn-outline" type="button">Cerrar sesión</button>
+      </div>
+    </header>
 
-    <div id="calendarPromptModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
-        <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl text-center space-y-4 max-h-[90dvh] overflow-y-auto">
-            <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto text-xl">
-                <i class="fa-solid fa-calendar-check"></i>
-            </div>
-            <div>
-                <h3 class="text-base font-extrabold text-slate-900">¡Evento Guardado en el Sistema!</h3>
-                <p id="calModalSummary" class="text-xs text-slate-500 mt-1"></p>
-            </div>
-            <div class="space-y-2 pt-1">
-                <a id="btnGoogleCalendarLink" href="#" target="_blank" rel="noopener" onclick="closeCalendarModal()" class="w-full py-2.5 px-4 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center justify-center gap-2 transition">
-                    <i class="fa-brands fa-google"></i>
-                    <span>Agregar a Google Calendar</span>
-                </a>
-                <button type="button" id="btnDownloadIcs" class="w-full py-2.5 px-4 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center justify-center gap-2 transition">
-                    <i class="fa-solid fa-calendar-plus"></i>
-                    <span>Descargar Archivo .ICS (Outlook / Apple)</span>
-                </button>
-                <button type="button" onclick="closeCalendarModal()" class="w-full py-2 text-xs font-semibold text-slate-400 hover:text-slate-600">Cerrar</button>
-            </div>
-        </div>
+    <div class="dashboard-content">
+      <div class="welcome-card">
+        <h2>Bienvenido, <span id="welcome-name">Usuario</span></h2>
+        <p id="welcome-email">Sesión iniciada correctamente en proyecto-ad-3a6c2.</p>
+      </div>
     </div>
+  </section>
 
-    <div id="emailTemplateModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
-        <div class="bg-white rounded-3xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl space-y-4 max-h-[90dvh] overflow-y-auto">
-            <div class="flex items-start justify-between gap-2">
-                <div>
-                    <h3 id="emailModalTitle" class="text-base font-extrabold text-slate-900">Machote de Correo</h3>
-                    <p id="emailModalSubtitle" class="text-xs text-slate-500 mt-0.5"></p>
-                </div>
-                <button type="button" onclick="closeEmailTemplateModal()" class="text-slate-400 hover:text-slate-700 p-1"><i class="fa-solid fa-xmark"></i></button>
-            </div>
-            <div class="space-y-3">
-                <div>
-                    <label class="text-[11px] font-bold text-slate-700 block mb-1">Para (Correo destinatario)</label>
-                    <input id="emailRecipientInput" type="email" placeholder="coordinacion@esteelauder.com" class="w-full px-3.5 py-2 rounded-xl bg-slate-100 border border-slate-200">
-                </div>
-                <div>
-                    <label class="text-[11px] font-bold text-slate-700 block mb-1">Asunto</label>
-                    <input id="emailSubjectInput" type="text" class="w-full px-3.5 py-2 rounded-xl bg-slate-100 border border-slate-200 font-semibold">
-                </div>
-                <div>
-                    <label class="text-[11px] font-bold text-slate-700 block mb-1">Cuerpo del Correo</label>
-                    <textarea id="emailBodyTextarea" rows="8" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 font-mono leading-relaxed"></textarea>
-                </div>
-            </div>
-            <div class="flex flex-col sm:flex-row justify-end gap-2">
-                <button type="button" onclick="copyEmailModalContent()" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center justify-center gap-1.5">
-                    <i class="fa-regular fa-copy"></i><span>Copiar Texto</span>
-                </button>
-                <button type="button" onclick="openMailtoClient()" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center justify-center gap-1.5">
-                    <i class="fa-solid fa-paper-plane"></i><span>Abrir en mi Correo</span>
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <div id="waSelectModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
-        <div class="bg-white rounded-3xl max-w-sm w-full p-5 sm:p-6 shadow-2xl space-y-4">
-            <div class="flex items-start justify-between">
-                <div>
-                    <h3 class="text-base font-extrabold text-slate-900">Elegir Número de WhatsApp</h3>
-                    <p id="waModalSubtitle" class="text-xs text-slate-500 mt-0.5"></p>
-                </div>
-                <button type="button" onclick="closeWaSelectModal()" class="text-slate-400 hover:text-slate-700 p-1"><i class="fa-solid fa-xmark"></i></button>
-            </div>
-            <div id="waOptionsList" class="space-y-2.5"></div>
-        </div>
-    </div>
-
-    <div id="notifModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
-        <div class="bg-slate-50 rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-2xl space-y-4 max-h-[90dvh] overflow-y-auto">
-            <div class="flex items-center justify-between gap-2">
-                <div>
-                    <h3 class="text-base font-extrabold text-slate-900">Centro de Notificaciones</h3>
-                    <p id="notifSubtitleCount" class="text-xs text-slate-500">Todo al día</p>
-                </div>
-                <div class="flex items-center gap-2">
-                    <button type="button" onclick="markAllNotificationsRead()" class="px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] font-bold">Marcar leídas</button>
-                    <button type="button" onclick="closeNotifModal()" class="w-8 h-8 rounded-xl bg-white border border-slate-200 text-slate-600 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
-                </div>
-            </div>
-            <div id="notifList" class="space-y-2 max-h-80 overflow-y-auto"></div>
-        </div>
-    </div>
-
-    <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
-        <div class="bg-white rounded-3xl max-w-sm w-full p-5 sm:p-6 shadow-2xl space-y-4">
-            <h3 id="confirmModalTitle" class="text-base font-extrabold text-slate-900">Confirmar acción</h3>
-            <p id="confirmModalText" class="text-xs text-slate-500"></p>
-            <div class="flex justify-end gap-2">
-                <button type="button" onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-600 text-xs font-bold">Cancelar</button>
-                <button type="button" id="confirmModalAcceptBtn" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold">Confirmar</button>
-            </div>
-        </div>
-    </div>
-
-    <script type="module" src="./app.js"></script>
+  <script type="module" src="app.js"></script>
 </body>
 </html>
