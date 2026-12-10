@@ -6,255 +6,11 @@
     <title>Estée Lauder Companies • Portal Operativo de Eventos</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <style>
-        :root {
-            --brand-navy: #071126;
-            --brand-navy-mid: #0f2347;
-            --brand-blue: #2563eb;
-            --brand-blue-dark: #1d4ed8;
-            --surface-bg: #f4f6fb;
-            --surface-card: #ffffff;
-            --border-subtle: #e2e8f0;
-        }
-        html, body {
-            font-family: 'Plus Jakarta Sans', sans-serif;
-            background-color: var(--surface-bg);
-            color: #0f172a;
-            overflow-x: hidden;
-            -webkit-tap-highlight-color: transparent;
-        }
-        /* Evita auto-zoom en iOS al enfocar inputs */
-        input, select, textarea {
-            font-size: 16px;
-        }
-        @media (min-width: 768px) {
-            input, select, textarea {
-                font-size: 0.75rem;
-            }
-        }
-
-        /* Animación Login / Registro */
-        .auth-wrapper {
-            position: relative;
-            width: 100%;
-            max-width: 940px;
-            min-height: 610px;
-            background: var(--surface-card);
-            border: 1px solid rgba(255, 255, 255, 0.14);
-            border-radius: 32px;
-            box-shadow: 0 25px 60px -15px rgba(2, 6, 23, 0.5);
-            overflow: hidden;
-        }
-        .form-box {
-            position: absolute;
-            top: 0;
-            height: 100%;
-            transition: transform 0.65s cubic-bezier(0.65, 0.05, 0.36, 1), opacity 0.45s ease;
-        }
-        .sign-in-box {
-            left: 0;
-            width: 50%;
-            z-index: 2;
-        }
-        .auth-wrapper.active .sign-in-box {
-            transform: translateX(100%);
-            opacity: 0;
-            pointer-events: none;
-        }
-        .sign-up-box {
-            left: 0;
-            width: 50%;
-            opacity: 0;
-            z-index: 1;
-            pointer-events: none;
-        }
-        .auth-wrapper.active .sign-up-box {
-            transform: translateX(100%);
-            opacity: 1;
-            z-index: 5;
-            pointer-events: auto;
-        }
-        .toggle-container {
-            position: absolute;
-            top: 0;
-            left: 50%;
-            width: 50%;
-            height: 100%;
-            overflow: hidden;
-            transition: transform 0.65s cubic-bezier(0.65, 0.05, 0.36, 1), border-radius 0.65s cubic-bezier(0.65, 0.05, 0.36, 1);
-            border-radius: 120px 0 0 0;
-            z-index: 10;
-        }
-        .auth-wrapper.active .toggle-container {
-            transform: translateX(-100%);
-            border-radius: 0 120px 0 0;
-        }
-        .toggle-panel-bg {
-            background: linear-gradient(150deg, var(--brand-navy) 0%, var(--brand-navy-mid) 58%, #163363 100%);
-            color: #ffffff;
-            position: relative;
-            left: -100%;
-            height: 100%;
-            width: 200%;
-            transform: translateX(0);
-            transition: transform 0.65s cubic-bezier(0.65, 0.05, 0.36, 1);
-        }
-        .auth-wrapper.active .toggle-panel-bg {
-            transform: translateX(50%);
-        }
-        .toggle-side {
-            position: absolute;
-            width: 50%;
-            height: 100%;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            padding: 0 2.5rem;
-            text-align: center;
-            top: 0;
-            transition: transform 0.65s cubic-bezier(0.65, 0.05, 0.36, 1);
-        }
-        .toggle-left {
-            transform: translateX(-200%);
-        }
-        .auth-wrapper.active .toggle-left {
-            transform: translateX(0);
-        }
-        .toggle-right {
-            right: 0;
-            transform: translateX(0);
-        }
-        .auth-wrapper.active .toggle-right {
-            transform: translateX(200%);
-        }
-
-        /* Estilo móvil inspirado en referencia con colores actuales (#071126 + #2563eb) */
-        .mobile-hero-top {
-            background: linear-gradient(180deg, #050c1a 0%, var(--brand-navy) 100%);
-            padding: 1.5rem 1.25rem 2.75rem;
-            text-align: center;
-            color: #ffffff;
-        }
-        .mobile-curve-sheet {
-            margin-top: -1.65rem;
-            border-radius: 36px 36px 0 0;
-            background: linear-gradient(180deg, var(--brand-blue) 0%, var(--brand-blue-dark) 100%);
-            padding: 1.65rem 1.25rem 1.75rem;
-            color: #ffffff;
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-        }
-        .mobile-pill-input {
-            width: 100%;
-            padding: 0.75rem 1.05rem;
-            border-radius: 9999px;
-            background-color: #ffffff;
-            border: 1px solid rgba(255, 255, 255, 0.45);
-            color: #0f172a;
-            box-shadow: 0 8px 20px -10px rgba(7, 17, 38, 0.35);
-            transition: box-shadow 0.2s ease, transform 0.15s ease;
-        }
-        .mobile-pill-input::placeholder {
-            color: #64748b;
-        }
-        .mobile-pill-input:focus {
-            outline: none;
-            box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.35);
-        }
-
-        .auth-input {
-            width: 100%;
-            padding: 0.65rem 0.95rem;
-            border-radius: 1rem;
-            background-color: #f8fafc;
-            border: 1px solid #e2e8f0;
-            color: #0f172a;
-            transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
-        }
-        .auth-input:focus {
-            outline: none;
-            background-color: #ffffff;
-            border-color: var(--brand-blue);
-            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
-        }
-
-        @media (max-width: 767px) {
-            .auth-wrapper {
-                max-width: 430px;
-                min-height: 680px;
-                border-radius: 34px;
-                display: flex;
-                flex-direction: column;
-            }
-            .form-box {
-                width: 100%;
-                height: auto;
-                min-height: 680px;
-                position: relative;
-                transform: none !important;
-                display: flex;
-                flex-direction: column;
-                padding: 0 !important;
-                background: transparent !important;
-            }
-            .sign-up-box { display: none; }
-            .auth-wrapper.active .sign-in-box { display: none; }
-            .auth-wrapper.active .sign-up-box { display: flex; opacity: 1; pointer-events: auto; }
-            .toggle-container { display: none; }
-        }
-
-        /* Toast */
-        .toast-item {
-            display: flex;
-            align-items: flex-start;
-            gap: 0.75rem;
-            background: #ffffff;
-            border: 1px solid #e2e8f0;
-            border-radius: 1rem;
-            padding: 0.875rem 1rem;
-            box-shadow: 0 12px 30px -8px rgba(15, 23, 42, 0.16);
-            min-width: 260px;
-            max-width: calc(100vw - 2rem);
-            animation: slideInToast 0.25s ease-out;
-        }
-        @keyframes slideInToast {
-            from { opacity: 0; transform: translateY(-10px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-        /* Chat IA */
-        .bot-msg-user {
-            align-self: flex-end;
-            background: #2563eb;
-            color: #ffffff;
-            padding: 0.6rem 0.9rem;
-            border-radius: 1rem 1rem 0.25rem 1rem;
-            font-size: 0.75rem;
-            max-width: 85%;
-        }
-        .bot-msg-ai {
-            align-self: flex-start;
-            background: #f1f5f9;
-            color: #1e293b;
-            padding: 0.65rem 0.95rem;
-            border-radius: 1rem 1rem 1rem 0.25rem;
-            font-size: 0.75rem;
-            line-height: 1.45;
-            max-width: 90%;
-        }
-        .portal-logo {
-            height: 26px;
-            max-width: 100px;
-            object-fit: contain;
-        }
-    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./styles.css">
 </head>
 <body class="min-h-screen antialiased">
 
-    <!-- CONTENEDOR TOASTS -->
     <div id="toastContainer" class="fixed top-3 right-3 sm:top-4 sm:right-4 z-[100] flex flex-col gap-2 pointer-events-auto"></div>
 
     <!-- ========================================================= -->
@@ -263,17 +19,35 @@
     <section id="authScreen" class="min-h-dvh flex items-center justify-center p-3 sm:p-4 bg-gradient-to-br from-[#050c1a] via-[#071126] to-[#0f2347]">
         <div id="authContainer" class="auth-wrapper">
             <!-- INICIAR SESIÓN -->
-            <div class="form-box sign-in-box flex flex-col justify-center md:px-11 md:py-8 bg-white">
-                <!-- Cabecera móvil oscura con emblema ELC -->
-                <div class="md:hidden mobile-hero-top">
-                    <div class="w-12 h-12 rounded-2xl bg-blue-600/25 border border-blue-400/40 flex items-center justify-center mx-auto mb-2.5 text-blue-300 font-extrabold text-sm shadow-lg">
-                        ELC
+            <div class="form-box sign-in-box flex flex-col justify-center md:px-10 md:py-8 bg-white">
+                <!-- Cabecera móvil con video animado -->
+                <div class="md:hidden mobile-hero-top login-video-stage">
+                    <video class="login-hero-video auth-intro-video" autoplay muted loop playsinline preload="auto">
+                        <source src="./video_1.mp4" type="video/mp4">
+                    </video>
+                    <div class="login-video-vignette"></div>
+
+                    <div class="relative z-10 flex items-center justify-between w-full">
+                        <span class="text-[9px] font-bold uppercase tracking-[0.2em] text-[#f3dca8]/95 px-2.5 py-1 rounded-full bg-black/40 border border-[#e6c38c]/35 backdrop-blur-sm">
+                            Portal Operativo
+                        </span>
+                        <button type="button" onclick="replayAuthVideo()" class="text-[10px] text-[#f3dca8] hover:text-white px-2.5 py-1 rounded-full bg-black/45 border border-white/15 backdrop-blur-sm flex items-center gap-1 transition" title="Repetir animación">
+                            <i class="fa-solid fa-rotate-right text-[9px]"></i>
+                            <span>Replay</span>
+                        </button>
                     </div>
-                    <span class="text-[10px] font-extrabold uppercase tracking-[0.2em] text-blue-300 block">Estée Lauder Companies</span>
-                    <p class="text-[11px] text-slate-300 mt-0.5">Portal Operativo de Eventos</p>
+
+                    <div class="relative z-10 my-auto pt-2 brand-emblem-reveal">
+                        <div class="brand-wordmark text-lg font-bold text-[#f3dca8] drop-shadow-[0_2px_14px_rgba(0,0,0,0.95)]">
+                            ESTĒE LAUDER
+                        </div>
+                        <p class="text-[10px] tracking-widest uppercase text-amber-100/85 mt-0.5">
+                            Eventos • Soportes • Facturación
+                        </p>
+                    </div>
                 </div>
 
-                <!-- Cuerpo del formulario (curvo en móvil con azul corporativo, limpio en escritorio) -->
+                <!-- Cuerpo del formulario -->
                 <div class="mobile-curve-sheet md:mt-0 md:rounded-none md:bg-none md:bg-transparent md:p-0 md:text-slate-900">
                     <div class="mb-4 text-center md:text-left">
                         <div class="hidden md:inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-blue-50 border border-blue-100 mb-2">
@@ -327,16 +101,31 @@
 
                     <p class="text-[11px] text-blue-100 text-center mt-4 md:hidden">
                         ¿No tienes cuenta?
-                        <button type="button" onclick="document.getElementById('authContainer').classList.add('active')" class="text-white font-extrabold underline ml-0.5">Crear cuenta</button>
+                        <button type="button" id="mobileGoRegisterBtn" class="text-white font-extrabold underline ml-0.5">Crear cuenta</button>
                     </p>
                 </div>
             </div>
 
             <!-- REGISTRO -->
-            <div class="form-box sign-up-box flex flex-col justify-center md:px-11 md:py-6 bg-white overflow-y-auto">
-                <div class="md:hidden mobile-hero-top py-4 pb-11">
-                    <span class="text-[10px] font-extrabold uppercase tracking-[0.2em] text-blue-300 block">Nuevo Acceso</span>
-                    <p class="text-[11px] text-slate-300 mt-0.5">Estée Lauder Companies</p>
+            <div class="form-box sign-up-box flex flex-col justify-center md:px-10 md:py-6 bg-white overflow-y-auto">
+                <div class="md:hidden mobile-hero-top login-video-stage py-4 pb-10 min-h-[145px]">
+                    <video class="login-hero-video auth-intro-video" autoplay muted loop playsinline preload="auto">
+                        <source src="./video_1.mp4" type="video/mp4">
+                    </video>
+                    <div class="login-video-vignette"></div>
+                    <div class="relative z-10 flex items-center justify-between w-full">
+                        <span class="text-[9px] font-bold uppercase tracking-[0.2em] text-[#f3dca8]/95 px-2.5 py-0.5 rounded-full bg-black/40 border border-[#e6c38c]/35 backdrop-blur-sm">
+                            Registro
+                        </span>
+                        <button type="button" onclick="replayAuthVideo()" class="text-[10px] text-[#f3dca8] hover:text-white px-2 py-0.5 rounded-full bg-black/45 border border-white/15 backdrop-blur-sm flex items-center gap-1 transition" title="Repetir animación">
+                            <i class="fa-solid fa-rotate-right text-[9px]"></i>
+                            <span>Replay</span>
+                        </button>
+                    </div>
+                    <div class="relative z-10 my-auto brand-emblem-reveal">
+                        <span class="brand-wordmark text-sm font-bold text-[#f3dca8] block drop-shadow-[0_2px_10px_rgba(0,0,0,0.95)]">ESTĒE LAUDER</span>
+                        <p class="text-[11px] text-amber-100/85 mt-0.5">Registro de Acceso Operativo</p>
+                    </div>
                 </div>
 
                 <div class="mobile-curve-sheet md:mt-0 md:rounded-none md:bg-none md:bg-transparent md:p-0 md:text-slate-900">
@@ -349,7 +138,7 @@
                         <p class="text-xs text-blue-100/90 md:text-slate-500">Selecciona tu perfil operativo en el sistema</p>
                     </div>
 
-                    <div id="regAlert" class="hidden text-[11px] text-red-700 bg-red-50 border border-red-200 rounded-2xl px-3 py-2 mb-2.5"></div>
+                    <div id="regAlert" class="hidden"></div>
 
                     <form id="registerForm" class="space-y-2.5">
                         <div>
@@ -390,33 +179,65 @@
 
                     <p class="text-[11px] text-blue-100 text-center mt-4 md:hidden">
                         ¿Ya tienes cuenta?
-                        <button type="button" onclick="document.getElementById('authContainer').classList.remove('active')" class="text-white font-extrabold underline ml-0.5">Inicia sesión</button>
+                        <button type="button" id="mobileGoLoginBtn" class="text-white font-extrabold underline ml-0.5">Inicia sesión</button>
                     </p>
                 </div>
             </div>
 
-            <!-- PANEL DESLIZANTE (ESCRITORIO) -->
-            <div class="toggle-container">
+            <!-- PANEL DESLIZANTE CON VIDEO ANIMADO (ESCRITORIO) -->
+            <div class="toggle-container login-video-stage">
+                <video class="login-hero-video auth-intro-video" autoplay muted loop playsinline preload="auto">
+                    <source src="./video_1.mp4" type="video/mp4">
+                </video>
+                <div class="login-video-vignette"></div>
+
                 <div class="toggle-panel-bg">
-                    <div class="toggle-side toggle-left">
-                        <div class="w-12 h-12 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center mb-4 text-blue-300 text-lg">
-                            <i class="fa-solid fa-right-to-bracket"></i>
+                    <div class="toggle-side toggle-left relative z-10">
+                        <div class="w-full flex items-center justify-between">
+                            <span class="text-[10px] font-bold uppercase tracking-[0.22em] text-[#f3dca8]/95 px-3 py-1 rounded-full bg-black/40 border border-[#e6c38c]/35 backdrop-blur-sm">
+                                Estée Lauder Companies
+                            </span>
+                            <button type="button" onclick="replayAuthVideo()" class="w-8 h-8 rounded-full bg-black/45 hover:bg-black/70 border border-white/15 text-[#f3dca8] flex items-center justify-center text-xs backdrop-blur-sm transition" title="Repetir animación">
+                                <i class="fa-solid fa-rotate-right"></i>
+                            </button>
                         </div>
-                        <span class="text-[10px] font-extrabold uppercase tracking-[0.25em] text-blue-300 mb-2">Estée Lauder Companies</span>
-                        <h3 class="text-2xl font-extrabold mb-2">¿Ya tienes cuenta?</h3>
-                        <p class="text-xs text-slate-300 leading-relaxed mb-6">Inicia sesión con tu correo registrado para gestionar eventos, tickets y facturación.</p>
-                        <button type="button" id="loginToggleBtn" class="px-7 py-2.5 rounded-2xl bg-white/10 border border-white/30 hover:bg-blue-600 hover:border-blue-600 text-white text-xs font-bold transition">
+
+                        <div class="my-auto brand-emblem-reveal px-2">
+                            <div class="brand-wordmark text-xl font-bold text-[#f3dca8] drop-shadow-[0_3px_18px_rgba(0,0,0,0.95)] mb-2">
+                                ESTĒE LAUDER
+                            </div>
+                            <h3 class="text-xl font-extrabold text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)]">¿Ya tienes cuenta?</h3>
+                            <p class="text-xs text-amber-50/90 leading-relaxed mt-1.5 max-w-xs mx-auto drop-shadow-[0_1px_6px_rgba(0,0,0,0.85)]">
+                                Inicia sesión con tu correo registrado para gestionar eventos, tickets y facturación.
+                            </p>
+                        </div>
+
+                        <button type="button" id="loginToggleBtn" class="px-7 py-2.5 rounded-2xl bg-black/50 hover:bg-blue-600 text-white border border-[#e6c38c]/60 hover:border-blue-500 text-xs font-bold backdrop-blur-md shadow-lg transition">
                             Iniciar Sesión
                         </button>
                     </div>
-                    <div class="toggle-side toggle-right">
-                        <div class="w-12 h-12 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center mb-4 text-blue-300 text-lg">
-                            <i class="fa-solid fa-user-plus"></i>
+
+                    <div class="toggle-side toggle-right relative z-10">
+                        <div class="w-full flex items-center justify-between">
+                            <span class="text-[10px] font-bold uppercase tracking-[0.22em] text-[#f3dca8]/95 px-3 py-1 rounded-full bg-black/40 border border-[#e6c38c]/35 backdrop-blur-sm">
+                                Portal Operativo
+                            </span>
+                            <button type="button" onclick="replayAuthVideo()" class="w-8 h-8 rounded-full bg-black/45 hover:bg-black/70 border border-white/15 text-[#f3dca8] flex items-center justify-center text-xs backdrop-blur-sm transition" title="Repetir animación">
+                                <i class="fa-solid fa-rotate-right"></i>
+                            </button>
                         </div>
-                        <span class="text-[10px] font-extrabold uppercase tracking-[0.25em] text-blue-300 mb-2">Portal Operativo</span>
-                        <h3 class="text-2xl font-extrabold mb-2">¿Nuevo en el equipo?</h3>
-                        <p class="text-xs text-slate-300 leading-relaxed mb-6">Crea tu cuenta como Supervisor, Ejecutivo, Counter Manager o Administrador General.</p>
-                        <button type="button" id="registerToggleBtn" class="px-7 py-2.5 rounded-2xl bg-white/10 border border-white/30 hover:bg-blue-600 hover:border-blue-600 text-white text-xs font-bold transition">
+
+                        <div class="my-auto brand-emblem-reveal px-2">
+                            <div class="brand-wordmark text-xl font-bold text-[#f3dca8] drop-shadow-[0_3px_18px_rgba(0,0,0,0.95)] mb-2">
+                                ESTĒE LAUDER
+                            </div>
+                            <h3 class="text-xl font-extrabold text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)]">¿Nuevo en el equipo?</h3>
+                            <p class="text-xs text-amber-50/90 leading-relaxed mt-1.5 max-w-xs mx-auto drop-shadow-[0_1px_6px_rgba(0,0,0,0.85)]">
+                                Crea tu cuenta como Supervisor, Ejecutivo, Counter Manager o Administrador General.
+                            </p>
+                        </div>
+
+                        <button type="button" id="registerToggleBtn" class="px-7 py-2.5 rounded-2xl bg-black/50 hover:bg-blue-600 text-white border border-[#e6c38c]/60 hover:border-blue-500 text-xs font-bold backdrop-blur-md shadow-lg transition">
                             Crear Cuenta
                         </button>
                     </div>
@@ -430,7 +251,6 @@
     <!-- ========================================================= -->
     <div id="appShell" class="hidden min-h-dvh flex flex-col">
 
-        <!-- NAVBAR SUPERIOR -->
         <header class="bg-slate-950 text-white sticky top-0 z-40 border-b border-white/10">
             <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 sm:py-3.5 flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2.5 min-w-0">
@@ -467,12 +287,9 @@
             </div>
         </header>
 
-        <!-- CONTENIDO PRINCIPAL -->
         <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-5 sm:space-y-6 pb-24">
 
-            <!-- ===================================================== -->
-            <!-- VISTA 1: SUPERVISOR (SOLO COSTO BASE + FEE 18%)        -->
-            <!-- ===================================================== -->
+            <!-- VISTA 1: SUPERVISOR -->
             <div id="viewSupervisor" class="space-y-5 sm:space-y-6">
                 <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                     <div class="bg-white rounded-2xl sm:rounded-3xl p-3.5 sm:p-4 border border-slate-200/80 shadow-sm">
@@ -493,7 +310,6 @@
                     </div>
                 </div>
 
-                <!-- FORMULARIO PROGRAMAR EVENTO -->
                 <div class="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-slate-200/80 shadow-sm space-y-4 sm:space-y-5">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div>
@@ -532,22 +348,18 @@
                                     <option value="Origins">Origins</option>
                                 </select>
                             </div>
-
                             <div>
                                 <label class="text-xs font-bold text-slate-700 block mb-1">Cadena</label>
                                 <input id="supChain" type="text" required placeholder="Ej. Liverpool / Sears / City Club / HEB" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-100/80 border border-slate-200 focus:outline-none focus:border-blue-600">
                             </div>
-
                             <div>
                                 <label class="text-xs font-bold text-slate-700 block mb-1">Tienda / Sucursal</label>
                                 <input id="supStore" type="text" required placeholder="Ej. Toreo / Satélite / Ecatepec" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-100/80 border border-slate-200 focus:outline-none focus:border-blue-600">
                             </div>
-
                             <div>
                                 <label class="text-xs font-bold text-slate-700 block mb-1">Fecha Inicio</label>
                                 <input id="supDateStart" type="date" required class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-100/80 border border-slate-200 focus:outline-none focus:border-blue-600">
                             </div>
-
                             <div>
                                 <label class="text-xs font-bold text-slate-700 block mb-1">Fecha Fin</label>
                                 <input id="supDateEnd" type="date" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-100/80 border border-slate-200 focus:outline-none focus:border-blue-600">
@@ -595,7 +407,6 @@
                             </div>
                         </div>
 
-                        <!-- BARRA RESUMEN SUPERVISOR: SOLO COSTO BASE + FEE 18% -->
                         <div class="rounded-2xl bg-slate-50 border border-slate-200/80 px-3.5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
                             <div class="flex items-center gap-2 text-slate-600">
                                 <i class="fa-solid fa-calculator text-blue-600"></i>
@@ -628,7 +439,6 @@
                     </form>
                 </div>
 
-                <!-- TABLA DE EVENTOS SUPERVISOR -->
                 <div class="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-slate-200/80 shadow-sm space-y-4">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <h3 class="text-base font-extrabold text-slate-900">Control General de Eventos y Soportes</h3>
@@ -666,9 +476,7 @@
                 </div>
             </div>
 
-            <!-- ===================================================== -->
-            <!-- VISTA 2: EJECUTIVO (COSTO BASE + FEE 18% + IVA 16%)   -->
-            <!-- ===================================================== -->
+            <!-- VISTA 2: EJECUTIVO -->
             <div id="viewEjecutivo" class="hidden space-y-5 sm:space-y-6">
                 <div class="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-slate-200/80 shadow-sm space-y-4">
                     <div>
@@ -753,9 +561,7 @@
                 </div>
             </div>
 
-            <!-- ===================================================== -->
-            <!-- VISTA 3: COUNTER MANAGER (SOLO COSTO BASE + FEE 18%)  -->
-            <!-- ===================================================== -->
+            <!-- VISTA 3: COUNTER MANAGER -->
             <div id="viewCounter" class="hidden space-y-5 sm:space-y-6">
                 <div class="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-slate-200/80 shadow-sm space-y-4">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -782,9 +588,7 @@
                 </div>
             </div>
 
-            <!-- ===================================================== -->
-            <!-- VISTA 4: ADMINISTRADOR GENERAL (BASE + FEE 18% + IVA) -->
-            <!-- ===================================================== -->
+            <!-- VISTA 4: ADMINISTRADOR GENERAL -->
             <div id="viewAdminGeneral" class="hidden space-y-5 sm:space-y-6">
                 <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                     <div class="bg-white rounded-2xl sm:rounded-3xl p-3.5 sm:p-4 border border-slate-200/80 shadow-sm">
@@ -872,8 +676,6 @@
     <!-- ========================================================= -->
     <!-- MODALES                                                   -->
     <!-- ========================================================= -->
-
-    <!-- MODAL SUBIR TICKETS / FACTURAS -->
     <div id="uploadModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
         <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl space-y-4 max-h-[90dvh] overflow-y-auto">
             <div class="flex items-start justify-between gap-2">
@@ -903,7 +705,6 @@
         </div>
     </div>
 
-    <!-- MODAL VISTA PREVIA ARCHIVO -->
     <div id="previewModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
         <div class="bg-white rounded-3xl max-w-4xl w-full p-4 sm:p-5 shadow-2xl space-y-4 max-h-[90dvh] overflow-y-auto">
             <div class="flex items-center justify-between gap-2">
@@ -924,7 +725,6 @@
         </div>
     </div>
 
-    <!-- MODAL CALENDARIO GOOGLE / ICS -->
     <div id="calendarPromptModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
         <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl text-center space-y-4 max-h-[90dvh] overflow-y-auto">
             <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto text-xl">
@@ -948,7 +748,6 @@
         </div>
     </div>
 
-    <!-- MODAL MACHOTE DE CORREO / PLANNING -->
     <div id="emailTemplateModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
         <div class="bg-white rounded-3xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl space-y-4 max-h-[90dvh] overflow-y-auto">
             <div class="flex items-start justify-between gap-2">
@@ -983,7 +782,6 @@
         </div>
     </div>
 
-    <!-- MODAL SELECCIÓN WHATSAPP -->
     <div id="waSelectModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
         <div class="bg-white rounded-3xl max-w-sm w-full p-5 sm:p-6 shadow-2xl space-y-4">
             <div class="flex items-start justify-between">
@@ -997,7 +795,6 @@
         </div>
     </div>
 
-    <!-- MODAL NOTIFICACIONES -->
     <div id="notifModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
         <div class="bg-slate-50 rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-2xl space-y-4 max-h-[90dvh] overflow-y-auto">
             <div class="flex items-center justify-between gap-2">
@@ -1014,7 +811,6 @@
         </div>
     </div>
 
-    <!-- MODAL CONFIRMACIÓN -->
     <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
         <div class="bg-white rounded-3xl max-w-sm w-full p-5 sm:p-6 shadow-2xl space-y-4">
             <h3 id="confirmModalTitle" class="text-base font-extrabold text-slate-900">Confirmar acción</h3>
