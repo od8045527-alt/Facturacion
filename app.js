@@ -185,14 +185,57 @@ document.getElementById('confirmModalAcceptBtn')?.addEventListener('click', asyn
 // 2. ANIMACIÓN PANEL LOGIN / REGISTRO & CONTROLES
 // =========================================================
 const authContainer = document.getElementById('authContainer');
-document.getElementById('registerToggleBtn')?.addEventListener('click', () => {
-    authContainer?.classList.add('active');
-    document.getElementById('loginAlert')?.classList.add('hidden');
-});
-document.getElementById('loginToggleBtn')?.addEventListener('click', () => {
-    authContainer?.classList.remove('active');
-    document.getElementById('regAlert')?.classList.add('hidden');
-});
+
+function setAuthMode(mode) {
+    if (!authContainer) return;
+    if (mode === 'register') {
+        authContainer.classList.add('active');
+        document.getElementById('loginAlert')?.classList.add('hidden');
+    } else {
+        authContainer.classList.remove('active');
+        document.getElementById('regAlert')?.classList.add('hidden');
+    }
+    syncAuthVideosPlayback();
+}
+
+function syncAuthVideosPlayback() {
+    document.querySelectorAll('.auth-intro-video').forEach((video) => {
+        video.muted = true;
+        video.playsInline = true;
+        if (video.paused) {
+            video.play().catch(() => {});
+        }
+    });
+}
+
+window.replayAuthVideo = () => {
+    const videos = document.querySelectorAll('.auth-intro-video');
+    const emblems = document.querySelectorAll('.brand-emblem-reveal');
+
+    videos.forEach((video) => {
+        video.classList.remove('is-replaying');
+        void video.offsetWidth;
+        video.classList.add('is-replaying');
+        video.currentTime = 0;
+        video.play().catch(() => {});
+        setTimeout(() => video.classList.remove('is-replaying'), 800);
+    });
+
+    emblems.forEach((el) => {
+        el.classList.remove('is-replaying');
+        void el.offsetWidth;
+        el.classList.add('is-replaying');
+        setTimeout(() => el.classList.remove('is-replaying'), 900);
+    });
+};
+
+document.getElementById('registerToggleBtn')?.addEventListener('click', () => setAuthMode('register'));
+document.getElementById('loginToggleBtn')?.addEventListener('click', () => setAuthMode('login'));
+document.getElementById('mobileGoRegisterBtn')?.addEventListener('click', () => setAuthMode('register'));
+document.getElementById('mobileGoLoginBtn')?.addEventListener('click', () => setAuthMode('login'));
+
+window.addEventListener('DOMContentLoaded', syncAuthVideosPlayback);
+document.addEventListener('click', syncAuthVideosPlayback, { once: true });
 
 window.togglePasswordVisibility = (inputId, btn) => {
     const input = document.getElementById(inputId);
@@ -281,7 +324,7 @@ document.getElementById('loginForm')?.addEventListener('submit', async (e) => {
     } finally {
         if (btn) {
             btn.disabled = false;
-            btn.textContent = 'Entrar al Sistema';
+            btn.textContent = 'ENTRAR AL SISTEMA';
         }
     }
 });
@@ -317,6 +360,7 @@ document.getElementById('registerForm')?.addEventListener('submit', async (e) =>
     if (selectedRole === 'ADMIN_GENERAL' && adminCode !== ADMIN_GENERAL_CODE) {
         if (alertBox) {
             alertBox.textContent = 'Clave de autorización incorrecta. Solicítala a Administración.';
+            alertBox.className = 'text-[11px] text-red-600 bg-red-50 border border-red-200 rounded-xl px-3 py-2 mb-2.5 text-left';
             alertBox.classList.remove('hidden');
         }
         return;
@@ -351,17 +395,21 @@ document.getElementById('registerForm')?.addEventListener('submit', async (e) =>
         pendingRegistrationRole = null;
         if (alertBox) {
             alertBox.textContent = traducirErrorFirebase(error.code);
+            alertBox.className = 'text-[11px] text-red-600 bg-red-50 border border-red-200 rounded-xl px-3 py-2 mb-2.5 text-left';
             alertBox.classList.remove('hidden');
         }
     } finally {
         if (btn) {
             btn.disabled = false;
-            btn.textContent = 'Registrar y Entrar';
+            btn.textContent = 'REGISTRAR Y ENTRAR';
         }
     }
 });
 
 onAuthStateChanged(auth, async (user) => {
+    const authScreen = document.getElementById('authScreen');
+    const appShell = document.getElementById('appShell');
+
     if (user) {
         let userRole = pendingRegistrationRole || 'SUPERVISOR';
         let userName = user.displayName || user.email;
@@ -385,8 +433,13 @@ onAuthStateChanged(auth, async (user) => {
             role: userRole
         };
 
-        document.getElementById('authScreen')?.classList.add('hidden');
-        document.getElementById('appShell')?.classList.remove('hidden');
+        authScreen?.classList.add('hidden');
+        if (appShell) {
+            appShell.classList.remove('hidden', 'app-shell-reveal');
+            void appShell.offsetWidth;
+            appShell.classList.add('app-shell-reveal');
+        }
+
         const activeUserLabel = document.getElementById('activeUserLabel');
         if (activeUserLabel) activeUserLabel.textContent = currentUser.display;
 
@@ -396,8 +449,9 @@ onAuthStateChanged(auth, async (user) => {
         listenFirestoreSupports();
         listenNotifications();
     } else {
-        document.getElementById('appShell')?.classList.add('hidden');
-        document.getElementById('authScreen')?.classList.remove('hidden');
+        appShell?.classList.add('hidden');
+        authScreen?.classList.remove('hidden');
+        setAuthMode('login');
     }
 });
 
@@ -580,7 +634,6 @@ window.recalculateSupBudget = () => {
     if (calcBaseEl) calcBaseEl.textContent = '$' + base.toLocaleString('es-MX', { minimumFractionDigits: 2 });
     if (calcFeeEl) calcFeeEl.textContent = '$' + feeAmount.toLocaleString('es-MX', { minimumFractionDigits: 2 });
     if (calcIvaEl) calcIvaEl.textContent = '$' + ivaAmount.toLocaleString('es-MX', { minimumFractionDigits: 2 });
-    // Supervisor: solo Costo Base + Fee (18%), sin IVA
     if (calcTotalEl) calcTotalEl.textContent = '$' + subtotalWithFee.toLocaleString('es-MX', { minimumFractionDigits: 2 });
 
     return { base, feeAmount, subtotalWithFee, ivaAmount, totalWithIva };
